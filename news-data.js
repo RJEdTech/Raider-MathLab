@@ -8,6 +8,123 @@
    name agencies and programs, never parties; no em dashes. */
 window.RAIDER_NEWS = [
  {
+  "id": "fda-giredestrant-early-breast-cancer-2026",
+  "week": "2026-11-29",
+  "date": "2026-11-23",
+  "title": "FDA approves the first new hormone therapy for early-stage breast cancer in more than 20 years",
+  "summary": "On November 23, the FDA approved giredestrant (Wilserdly), a daily pill taken after surgery for the most common type of early breast cancer. In a trial of 4,170 adults it lowered the chance of the cancer coming back by 30% compared with standard hormone therapy.",
+  "numbers": [
+   "The FDA approved Wilserdly (giredestrant, from Genentech), a once-daily pill, on November 23, 2026, for adults with ER-positive, HER2-negative, stage I to III breast cancer at intermediate to high risk of coming back, taken after surgery. The FDA calls it the first new hormone therapy for early-stage breast cancer in more than 20 years (<a href=\"https://www.fda.gov/news-events/press-announcements/fda-approves-first-new-hormone-therapy-early-stage-breast-cancer-more-20-years\" target=\"_blank\" rel=\"noopener\">FDA, Nov 23, 2026</a>).",
+   "The phase 3 lidERA trial randomly assigned 4,170 adults to giredestrant or to standard hormone therapy (tamoxifen or an aromatase inhibitor) for up to 5 years (<a href=\"https://www.fda.gov/news-events/press-announcements/fda-approves-first-new-hormone-therapy-early-stage-breast-cancer-more-20-years\" target=\"_blank\" rel=\"noopener\">FDA, Nov 23, 2026</a>).",
+   "Invasive breast cancer coming back, or death, was 30% less likely with giredestrant: 140 patients had such an event, compared with 196 on standard therapy (<a href=\"https://www.fda.gov/news-events/press-announcements/fda-approves-first-new-hormone-therapy-early-stage-breast-cancer-more-20-years\" target=\"_blank\" rel=\"noopener\">FDA, Nov 23, 2026</a>).",
+   "At 3 years, 92.4% of patients on giredestrant were alive and free of invasive breast cancer, compared with 89.6% on standard therapy, about 28 more people per 1,000 (<a href=\"https://www.fda.gov/news-events/press-announcements/fda-approves-first-new-hormone-therapy-early-stage-breast-cancer-more-20-years\" target=\"_blank\" rel=\"noopener\">FDA, Nov 23, 2026</a>).",
+   "Overall survival is still being followed; the company agreed to submit those results later (<a href=\"https://www.fda.gov/news-events/press-announcements/fda-approves-first-new-hormone-therapy-early-stage-breast-cancer-more-20-years\" target=\"_blank\" rel=\"noopener\">FDA, Nov 23, 2026</a>).",
+   "A week earlier, on November 16, 2026, the FDA approved giredestrant with everolimus for advanced breast cancer with an ESR1 mutation; in the evERA trial, median time without the cancer growing was 10.0 months vs 5.5 months (<a href=\"https://www.ajmc.com/view/fda-approves-oral-giredestrant-regimen-for-esr1-mutated-breast-cancer\" target=\"_blank\" rel=\"noopener\">AJMC, Nov 18, 2026</a>)."
+  ],
+  "concept": {
+   "title": "Relative change, absolute change and number needed to treat",
+   "html": "Two groups, two rates. The <b>absolute</b> difference subtracts the rates: 92.4% &minus; 89.6% = 2.8 percentage points. The <b>relative</b> difference divides the change by the starting value: fewer events by 56 out of 196 is 28.6% fewer. Both are true, but they sound very different. The <b>number needed to treat</b> (NNT) turns the absolute difference into people: NNT = 1 &divide; (absolute difference as a decimal). A small absolute difference gives a big NNT. A headline that gives only the relative number makes a result sound bigger; one that gives only the absolute number can make a real benefit sound tiny. Ask for both."
+  },
+  "hook": {
+   "prompt": "Use the trial's numbers. Part (d) assumes the 4,170 patients were split equally, 2,085 per group (the FDA release did not say).",
+   "parts": [
+    {
+     "label": "(a) At 3 years, how many percentage points higher was the share alive and cancer-free on giredestrant (92.4%) than on standard therapy (89.6%)?",
+     "answer": 2.8,
+     "tol": 0.05,
+     "unit": "percentage points"
+    },
+    {
+     "label": "(b) That gain, written per 1,000 patients: how many more people alive and free of invasive cancer?",
+     "answer": 28,
+     "tol": 0.5,
+     "unit": "people"
+    },
+    {
+     "label": "(c) Number needed to treat: about how many patients must take giredestrant instead of standard therapy for one more to be alive and cancer-free at 3 years? Give 1 &divide; (the gain as a decimal), to one decimal place.",
+     "answer": 35.7,
+     "tol": 0.3,
+     "unit": "patients"
+    },
+    {
+     "label": "(d) Compare event counts: by what percent were events lower in the giredestrant group (140) than the standard group (196)?",
+     "answer": 28.6,
+     "tol": 0.2,
+     "unit": "%"
+    }
+   ],
+   "worked": "(a) 92.4 &minus; 89.6 = <b>2.8 percentage points</b>. (b) 2.8% of 1,000 = <b>28 people</b>, matching the FDA's figure. (c) 1 &divide; 0.028 = <b>35.7</b>, so about 36 patients treated for one extra person to be alive and cancer-free at 3 years. (d) (196 &minus; 140) &divide; 196 = 56 &divide; 196 = <b>28.6%</b> fewer events. That is close to the reported 30%, which comes from a hazard ratio that also counts how early events happened. The same result sounds very different as \"30% lower risk\" (relative) and \"2.8 points\" or \"1 in 36\" (absolute). Honest reporting gives both."
+  },
+  "hides": "A 30% lower risk sounds large, but the absolute gain at 3 years is 2.8 percentage points, because most patients on standard therapy also did well. The 30% comes from a hazard ratio, which accounts for when events happen, so it is not exactly the same as comparing event counts (that gives about 28.6% if the groups were equal in size; the FDA release did not give the group sizes). Overall survival results are not in yet. Common side effects include muscle and joint pain, hot flashes, tiredness and a slower heart rate, and the drug may harm a developing baby.",
+  "evidence": "Strong: a federal approval based on a large randomized phase 3 trial, read on the FDA's own release. The full trial paper was not read, and the size of each trial group was not stated, so part (d) assumes equal groups.",
+  "investigate": "Look up breast cancer survival by stage in the National Cancer Institute's SEER Cancer Stat Facts (seer.cancer.gov). How does the 3-year number in this trial compare with 5-year survival for early-stage disease?",
+  "related": [
+   {
+    "href": "index.html#livessaved",
+    "label": "Lives saved: an estimate"
+   },
+   {
+    "href": "index.html#rapidtest",
+    "label": "Your rapid test says positive. Are you really sick?"
+   }
+  ]
+ },
+ {
+  "id": "hainan-gibbon-rebound-2026",
+  "week": "2026-11-29",
+  "date": "2026-11-26",
+  "title": "The world's rarest ape climbs from fewer than 10 to 44",
+  "summary": "The Hainan gibbon, found only on China's Hainan Island, has grown from fewer than 10 animals to 44, scientists reported at a rainforest conference that ended November 22. A national park, replanted forest and rope bridges across landslide gaps helped.",
+  "numbers": [
+   "The Hainan gibbon population has rebounded from fewer than 10 to 44, as presented by Chinese Academy of Sciences academician Wei Fuwen at the Tropical Rainforest Ecological Partnership Conference in Haikou, Nov 18 to 22, 2026 (<a href=\"https://thestandard.com.hk/china/article/349746/Hainan-gibbons-rebound-to-44-with-Hong-Kongs-help\" target=\"_blank\" rel=\"noopener\">The Standard (Hong Kong), Nov 26, 2026</a>).",
+   "The report calls it the only gibbon species in the world with steady population growth (<a href=\"https://thestandard.com.hk/china/article/349746/Hainan-gibbons-rebound-to-44-with-Hong-Kongs-help\" target=\"_blank\" rel=\"noopener\">The Standard (Hong Kong), Nov 26, 2026</a>).",
+   "From the 1950s to the 1970s, Hainan's natural tropical forest shrank by more than 12 million mu, about 800,000 hectares (<a href=\"https://thestandard.com.hk/china/article/349746/Hainan-gibbons-rebound-to-44-with-Hong-Kongs-help\" target=\"_blank\" rel=\"noopener\">The Standard (Hong Kong), Nov 26, 2026</a>).",
+   "Hainan Tropical Rainforest National Park was created in 2021, bringing more than 20 reserves and forest parks under one management (<a href=\"https://thestandard.com.hk/china/article/349746/Hainan-gibbons-rebound-to-44-with-Hong-Kongs-help\" target=\"_blank\" rel=\"noopener\">The Standard (Hong Kong), Nov 26, 2026</a>).",
+   "Since 2015, Hainan forestry authorities and Hong Kong's Kadoorie Conservation China have planted about 1,200 saplings on landslide sites and strung rope bridges across valleys at Bawangling; monitoring shows gibbons using the bridges more and more (<a href=\"https://thestandard.com.hk/china/article/349746/Hainan-gibbons-rebound-to-44-with-Hong-Kongs-help\" target=\"_blank\" rel=\"noopener\">The Standard (Hong Kong), Nov 26, 2026</a>)."
+  ],
+  "concept": {
+   "title": "Solving for time with logarithms",
+   "html": "Steady growth by a rate r each year follows N = N<sub>0</sub>(1 + r)<sup>t</sup>. To find <b>when</b> a target is reached, divide by N<sub>0</sub> and take a logarithm of both sides: t = ln(N / N<sub>0</sub>) &divide; ln(1 + r). The <b>doubling time</b> is the special case N / N<sub>0</sub> = 2: t = ln 2 &divide; ln(1 + r), which is about 70 &divide; (rate in %), the \"rule of 70\". Real animal populations do not grow at a steady rate forever: they slow as they approach the habitat's carrying capacity, so these formulas are best for the early part of a recovery."
+  },
+  "hook": {
+   "prompt": "Use the reported numbers. For parts (b) and (c), assume (as a teaching number) a steady 5% growth per year from 44.",
+   "parts": [
+    {
+     "label": "(a) Growing from 10 to 44 is a growth factor of how much?",
+     "answer": 4.4,
+     "tol": 0.01,
+     "unit": "times"
+    },
+    {
+     "label": "(b) At 5% a year, how many years to reach 100 gibbons? t = ln(100/44) &divide; ln(1.05).",
+     "answer": 16.8,
+     "tol": 0.2,
+     "unit": "years"
+    },
+    {
+     "label": "(c) What is the doubling time at 5% a year? t = ln 2 &divide; ln(1.05).",
+     "answer": 14.2,
+     "tol": 0.1,
+     "unit": "years"
+    }
+   ],
+   "worked": "(a) 44 &divide; 10 = <b>4.4 times</b>. (b) ln(2.273) = 0.821; ln(1.05) = 0.04879; 0.821 &divide; 0.04879 = <b>16.8 years</b>. (c) 0.6931 &divide; 0.04879 = <b>14.2 years</b>. The rule of 70 gives 70 &divide; 5 = 14, very close. Check: 44 &times; 1.05<sup>16.8</sup> = 44 &times; 2.27 = about 100."
+  },
+  "hides": "The article does not say what year the population was below 10, how the gibbons were counted, or how many family groups there are now. With only 44 animals, one bad storm, disease or a run of unlucky births can undo years of growth, and the population carries little genetic variety. The 5% yearly rate in the hook is an assumption for practice, not a measured rate.",
+  "evidence": "Moderate: a count presented by a leading scientist at a conference and reported by one newspaper; the survey method and underlying report were not read.",
+  "investigate": "Look up the Hainan gibbon on the IUCN Red List (iucnredlist.org). What is its category, what population trend is listed, and what threats are named?",
+  "related": [
+   {
+    "href": "index.html#lnbase",
+    "label": "Why does your calculator have an “ln” button?"
+   },
+   {
+    "href": "index.html#yearlygrowth",
+    "label": "What yearly rate did that? nth roots and steady growth"
+   }
+  ]
+ },
+ {
   "id": "who-tb-report-2026",
   "week": "2026-11-22",
   "date": "2026-11-12",
