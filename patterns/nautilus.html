@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is the nautilus shell a golden spiral? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202611291">
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202611291"></script>
+<script>
+(function(){
+'use strict';
+const {clamp,lerp,esc,easeOut}=PS.u,T=PS.text,P=PS.P;
+const PHI=(1+Math.sqrt(5))/2,GOLD=Math.pow(PHI,4),REAL=2.95;     /* golden spiral: φ every quarter turn = 6.85 per turn; shells: about 3 per turn */
+const S={gut:null,G:2,ch:10,seenG:{},added:0,meas:0,ratioOK:false,overlay:false,turns:1,m:[false,false],twoOK:false,again:null,yrs:0,moneyOK:false};
+function reset(s){Object.assign(s,{gut:null,G:2,ch:10,seenG:{},added:0,meas:0,ratioOK:false,overlay:false,turns:1,m:[false,false],twoOK:false,again:null,yrs:0,moneyOK:false});}
+
+/* a chambered shell cut in half: log spiral r = r0·G^(θ/2π), 12 chambers per turn */
+function shell(c,cx,cy,G,chambers,rOut,o){o=o||{};const b=Math.log(G)/(2*Math.PI),th1=chambers/12*2*Math.PI,r=th=>rOut*Math.exp(b*(th-th1)),th0=Math.max(0,th1-6*2*Math.PI);
+  const pt=(th,rr)=>[cx+rr*Math.cos(-th+(o.rot||0)),cy+rr*Math.sin(-th+(o.rot||0))];
+  // outer wall shape (last whorl and everything inside)
+  c.beginPath();for(let th=th0;th<=th1+1e-6;th+=.04){const p=pt(th,r(th));th===th0?c.moveTo(p[0],p[1]):c.lineTo(p[0],p[1]);}
+  for(let th=th1;th>=th0+2*Math.PI;th-=.04){const p=pt(th,r(th-2*Math.PI));c.lineTo(p[0],p[1]);}c.closePath();
+  const g=c.createRadialGradient(cx,cy,rOut*.05,cx,cy,rOut);g.addColorStop(0,'#fbf3e6');g.addColorStop(.6,'#efdcc0');g.addColorStop(1,'#d9b98f');c.fillStyle=g;c.fill();
+  c.lineWidth=o.lw||3;c.strokeStyle='#8a5a32';c.stroke();
+  // septa: curved walls between chambers (not in the open body chamber, the last 1/3 turn)
+  c.lineWidth=(o.lw||3)*.7;c.strokeStyle='#b0855a';for(let k=Math.ceil(th0/(Math.PI/6))+1;k*Math.PI/6<th1-2*Math.PI/3;k++){const th=k*Math.PI/6;if(th<th0+2*Math.PI)continue;
+    const a=pt(th,r(th)),bq=pt(th,r(th-2*Math.PI)),m=pt(th+.18,(r(th)+r(th-2*Math.PI))/2);c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(m[0],m[1],bq[0],bq[1]);c.stroke();}
+  if(o.stripes){c.save();c.beginPath();for(let th=th1-2*Math.PI;th<=th1;th+=.04){const p=pt(th,r(th));th===th1-2*Math.PI?c.moveTo(p[0],p[1]):c.lineTo(p[0],p[1]);}c.lineWidth=6;c.strokeStyle='rgba(170,80,30,.5)';c.setLineDash([16,22]);c.stroke();c.restore();}
+  return{b,th1,r,pt};}
+function spiralLine(c,cx,cy,G,th1,rOut,col,o){o=o||{};const b=Math.log(G)/(2*Math.PI);c.beginPath();let first=true;for(let th=Math.max(0,th1-5*2*Math.PI);th<=th1;th+=.03){const rr=rOut*Math.exp(b*(th-th1));if(rr<2)continue;const x=cx+rr*Math.cos(-th),y=cy+rr*Math.sin(-th);first?c.moveTo(x,y):c.lineTo(x,y);first=false;}
+  c.strokeStyle=col;c.lineWidth=o.lw||3.5;c.setLineDash(o.dash||[]);c.stroke();c.setLineDash([]);}
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'measure',ch:2},{id:'rule',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+const CX=360,CY=345,RO=270;
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#10202b':'#dfeef5';c.fillRect(0,0,1200,675);shell(c,CX,CY,REAL,48,RO,{});
+    T(c,'A nautilus shell, cut in half',CX,660,{s:14,a:'center',c:P.muted});
+    PS.card(c,720,60,450,id==='gut'?220:260);
+    if(id==='look'){T(c,'The poster says…',742,98,{s:18,w:700});PS.wrap(c,'“The nautilus is a perfect golden spiral: nature’s proof of the golden ratio, 1.618.” You can find this on posters, in classrooms, and all over the internet.',742,130,406,{s:16});PS.wrap(c,'Each chamber is a room the animal outgrew. It lives in the last, open one.',742,246,406,{s:15,c:P.muted});}
+    else{T(c,'Is it a golden spiral?',742,98,{s:18,w:700});if(S.gut)T(c,'You said: '+{yes:'yes',no:'no',measure:'can’t tell without measuring'}[S.gut],742,140,{s:17,w:700,c:P.magenta});}
+    return;}
+  if(id==='build'){c.fillStyle=P.dark?'#10202b':'#dfeef5';c.fillRect(0,0,1200,675);const ch=S.ch;shell(c,CX,CY,S.G,ch,RO*Math.min(1,.45+ch/60),{});
+    PS.card(c,720,40,450,300);T(c,'Growth per full turn',742,78,{s:15,c:P.muted});T(c,'× '+S.G.toFixed(2),742,134,{s:46,w:700,c:P.rjInk});T(c,'Chambers: '+ch,742,178,{s:17});
+    T(c,'Each chamber: × '+Math.pow(S.G,1/12).toFixed(3)+' bigger than the last',742,212,{s:15,c:P.muted});
+    T(c,'Every chamber the same shape, just bigger.',742,262,{s:16,w:700});T(c,'So the whole shell keeps its shape.',742,290,{s:16,w:700});
+    PS.card(c,720,360,450,110);T(c,'Tried:',742,396,{s:15,w:700});T(c,Object.keys(S.seenG).slice(-6).map(g=>'× '+(+g).toFixed(2)).join('   '),742,430,{s:15});return;}
+  if(id==='measure'){c.fillStyle=P.dark?'#10202b':'#dfeef5';c.fillRect(0,0,1200,675);const sh=shell(c,CX,CY,REAL,48,RO,{});const cm=RO/8.7;
+    if(S.overlay)spiralLine(c,CX,CY,GOLD,sh.th1,RO,'#c8102e',{lw:4,dash:[10,7]});
+    c.strokeStyle=P.fg;c.lineWidth=2;c.beginPath();c.moveTo(CX,CY);c.lineTo(CX+RO+20,CY);c.stroke();PS.dot(c,CX,CY,5,P.fg);T(c,'center',CX-8,CY+22,{s:12,a:'right',c:P.muted});
+    const rs=[RO,RO/REAL,RO/REAL/REAL];for(let k=0;k<Math.min(3,S.meas);k++){const x=CX+rs[k];PS.dot(c,x,CY,8,P.rj,'#fff',2);T(c,(rs[k]/cm).toFixed(2)+' cm',x,CY-16-(k%2)*18,{s:15,w:700,a:'center',c:P.rjInk,halo:true,hc:P.dark?'#10202b':'#dfeef5'});}
+    PS.card(c,720,40,450,330);T(c,'Measured along the line',742,78,{s:17,w:700});['outer wall','one turn in','two turns in'].forEach((l,k)=>{T(c,l,742,122+k*40,{s:15,c:P.muted});T(c,k<S.meas?(rs[k]/cm).toFixed(2)+' cm':'?',1000,122+k*40,{s:18,w:700,a:'right'});});
+    if(S.ratioOK){T(c,'8.70 ÷ 2.95 = 2.95',742,270,{s:20,w:700,math:true});T(c,'2.95 ÷ 1.00 = 2.95',742,302,{s:20,w:700,math:true});T(c,'About 3 per turn.',742,340,{s:17,w:700,c:P.good});}
+    if(S.overlay){PS.card(c,720,390,450,200);T(c,'Red dashes: a golden spiral',742,428,{s:17,w:700,c:P.rjInk});PS.wrap(c,'It grows by φ = 1.618 every quarter turn: 1.618⁴ ≈ 6.85 per full turn. It flares open much faster than the shell.',742,460,406,{s:15});}
+    T(c,'Drawn from published measurements of real shells.',CX,660,{s:12,a:'center',c:P.muted});return;}
+  if(id==='rule'){const G=REAL,n=S.turns;PS.card(c,30,30,560,615);T(c,'Radius after each turn',52,66,{s:16,w:700});
+    const gx=90,gy=590,gw=470,gh=470,rmax=1*Math.pow(G,4);c.strokeStyle=P.grid;c.lineWidth=1;for(let k=0;k<=4;k++){const X=gx+gw*k/4;c.beginPath();c.moveTo(X,gy);c.lineTo(X,gy-gh);c.stroke();T(c,String(k),X,gy+20,{s:12,a:'center',c:P.muted});}
+    T(c,'turns',gx+gw,gy+40,{s:12,a:'right',c:P.muted});[0,20,40,60,80].forEach(v=>{const Y=gy-gh*v/rmax;T(c,String(v),gx-8,Y+4,{s:12,a:'right',c:P.muted});c.beginPath();c.moveTo(gx,Y);c.lineTo(gx+gw,Y);c.stroke();});
+    c.beginPath();for(let i=0;i<=200;i++){const tt=4*i/200;if(tt>n)break;const Y=gy-gh*Math.pow(G,tt)/rmax;i?c.lineTo(gx+gw*tt/4,Y):c.moveTo(gx+gw*tt/4,Y);}c.strokeStyle=P.rj;c.lineWidth=3.5;c.stroke();
+    for(let k=0;k<=Math.floor(n);k++){const Y=gy-gh*Math.pow(G,k)/rmax;PS.dot(c,gx+gw*k/4,Y,6,P.rj);T(c,(Math.pow(G,k)).toFixed(1),gx+gw*k/4+10,Y-8,{s:13,w:700});}
+    c.fillStyle=P.dark?'#10202b':'#dfeef5';PS.rr(c,610,30,560,615,12);c.fill();const sh=shell(c,890,340,G,24+Math.round(n*12),70*Math.pow(G,Math.min(n,2.6)/2.6),{lw:2});
+    T(c,'r = 1 × '+G+'^turns',890,620,{s:20,w:700,a:'center',math:true});return;}
+  if(id==='again'){c.fillStyle=P.dark?'#10202b':'#dfeef5';c.fillRect(0,0,1200,675);const sh=shell(c,300,345,REAL,48,250,{});
+    spiralLine(c,300,345,GOLD,sh.th1,250,'#c8102e',{dash:[10,7]});spiralLine(c,300,345,PHI*PHI,sh.th1,250,'#1b6fc4',{dash:[3,6],lw:3});
+    PS.card(c,600,40,570,400);T(c,'Three spirals, one shell',622,78,{s:18,w:700});
+    [['#b0855a','Shell (measured)','about 3 per turn'],['#c8102e','Golden spiral: φ per quarter turn','6.85 per turn'],['#1b6fc4','“Golden” per half turn: φ²','2.62 per turn']].forEach(([col,l,v],i)=>{const y=126+i*56;c.fillStyle=col;c.fillRect(622,y-12,30,8);T(c,l,664,y-4,{s:16,w:700});T(c,v,664,y+20,{s:15,c:P.muted});});
+    PS.wrap(c,'Some sites switch to the half-turn version after the first one fails. If you change the rule to fit the shell, you are no longer testing the rule.',622,330,526,{s:15});return;}
+  if(id==='who'){c.fillStyle=P.dark?'#10202b':'#eef4ea';c.fillRect(0,0,1200,675);const y=S.yrs,v=1000*Math.pow(1.07,y);
+    shell(c,330,345,2,Math.max(12,12+Math.round(y/10.24*12)),Math.min(290,60*Math.pow(2,Math.min(y,24)/10.24)),{lw:2});T(c,'One turn = one doubling (about 10 years at 7%)',330,660,{s:13,a:'center',c:P.muted});
+    PS.card(c,660,40,510,420);T(c,'$1,000 growing 7% a year',682,80,{s:19,w:700});T(c,'Years: '+y,682,124,{s:17});T(c,'$'+Math.round(v).toLocaleString(),682,190,{s:50,w:700,c:P.good});
+    T(c,'1000 × 1.07^'+y,682,236,{s:20,math:true});PS.wrap(c,'Same math as the shell: the same multiplier, again and again. Each step adds more than the one before, but the shape of the growth never changes.',682,280,466,{s:15});
+    PS.wrap(c,'A simplified model to show the math, not financial advice. Real returns go up and down.',682,410,466,{s:12,c:P.muted});return;}
+  if(id==='story'){shell(c,CX,CY,REAL,48,RO,{});}
+}
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Is the nautilus shell really a golden spiral?',sub:'<p>The nautilus is the most famous spiral in nature. It is also the star of one of the most repeated math claims on the internet.</p><p>In this story you will grow a shell, measure one, and test the claim yourself.</p>',ok:true,room:'<b>In class:</b> where have you seen the golden ratio claimed? (Faces, buildings, logos…)'};
+  case 'gut':return{cap:S.gut?'Now you get to check.':'Your gut: is it a golden spiral?',sub:S.gut?'First, grow a shell to see how a spiral like this is made.':'Pick one.',ctl:PS.picks('gut',[['yes','Yes'],['no','No'],['measure','Can’t tell without measuring']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> which answer is the most scientific?'};
+  case 'build':{const ok=S.m.every(Boolean);return{cap:ok?'Same multiplier every chamber, same shape at every size.':'Grow a shell, one chamber at a time.',
+    sub:PS.miss([['Add at least 12 chambers (a full turn).',S.m[0]],['Set growth to × 6.85 (a golden spiral), then to × 3.',S.m[1]]])+(ok?'<p style="margin-top:10px">Multiplying by the same number every chamber makes a <span class="term">logarithmic spiral</span>. Its shape never changes as it grows, so the animal never needs a new kind of home. The bigger the multiplier, the faster it flares open.</p>':''),
+    ctl:`<button class="btn primary" data-act="addch">Add a chamber</button>`+PS.slider('gg','Growth per full turn',1.5,8,.05,S.G,'× '+S.G.toFixed(2)),ok,room:'<b>In class:</b> why would an animal want its home to keep the same shape?'};}
+  case 'measure':return{cap:S.ratioOK?(S.overlay?'The shell is not a golden spiral.':'About 3 per turn.'):'Measure the shell.',
+    sub:S.ratioOK?(S.overlay?`<p>The golden spiral needs × 6.85 per turn. The shell does about × 3. ${S.gut==='measure'?'You were right to want a measurement.':''} The nautilus is a beautiful logarithmic spiral, just not a golden one.</p>`:'<p>Now lay a golden spiral on top.</p>'):(S.meas<3?'<p>Tap Measure to find where each wall crosses the line.</p>':`<p>Divide each distance by the next one in.</p>${PS.ask('rt','Growth per turn ≈','rtIn','Check',80)}`),
+    ctl:S.ratioOK?`<button class="btn ${S.overlay?'sm':'primary'}" data-act="ovl">${S.overlay?'Hide the golden spiral':'Lay a golden spiral on top'}</button>`:`<button class="btn ${S.meas<3?'primary':'sm'}" data-act="meas" ${S.meas>=3?'disabled':''}>Measure</button>`,ok:S.ratioOK&&S.overlay,room:'<b>In class:</b> measure a picture of a real shell with a ruler. Do you get about 3?'};
+  case 'rule':{const ok=S.twoOK;return{cap:ok?'r = r₀ × 3^turns: an exponential.':'Find the rule: multiply every turn.',
+    sub:`<p>Every turn the radius is multiplied by about 3. Slide the turns and watch the graph shoot up.</p>`+(ok?'<p>A quantity that multiplies by the same number in equal steps is <span class="term">exponential</span>. On a graph it bends up faster and faster; in a shell it makes a spiral.</p>':PS.ask('two','Start at 1 cm. After 2 turns:','twoIn','Check',80)),
+    ctl:PS.slider('tu','Turns',0,4,.05,S.turns,S.turns.toFixed(2)),ok,room:'<b>In class:</b> after 3 turns? After 4?'};}
+  case 'again':return{cap:S.again==='moved'?'Moving the target is not a test.':'Think again: “It IS golden, per half turn.”',
+    sub:S.again==='moved'?'<p>The half-turn version was picked after the first claim failed, and it still misses (2.62 vs about 3). A real test names the rule first, then measures. Patterns are everywhere in nature, and the math is real, but people also see patterns they want to see.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.sciencefriday.com/educational-resources/nautilus-shell-golden-ratio/" target="_blank" rel="noopener">Science Friday: measure a nautilus yourself ↗</a></p>':'<p>A website answers you: “The nautilus grows by φ every half turn, so it IS a golden spiral.” What is the best reply?</p>',
+    ctl:PS.picks('again',[['moved','That changes the rule after the data came in, and it still misses'],['right','Fair: then it is golden'],['ignore','Measurements can’t settle this']],S.again),ok:S.again==='moved',room:'<b>In class:</b> where else do people move the target after the facts come in?'};
+  case 'who':return{cap:S.moneyOK?'Your money grows the way the shell does.':'Who is doing this: anyone who saves.',
+    sub:S.moneyOK?'<p>About $14,974 after 40 years: almost 15 times the start, from the same steady multiplier. Starting early matters for the same reason the shell’s outer turn is so big: the last steps multiply the most.</p><p class="deeper"><b>Go deeper:</b> <a href="https://rjedtech.github.io/Raider-FinanceLab/startearly-story.html">FinanceLab story: start saving at 22 or 32? ↗</a></p>':`<p>$1,000 grows 7% a year: multiply by 1.07 every year. Slide to 40 years, then check it yourself.</p>${S.yrs>=40?PS.ask('mo','1000 × 1.07⁴⁰ ≈ $','moIn','Check',110):''}`,
+    ctl:PS.slider('yr','Years',0,40,1,S.yrs,S.yrs),ok:S.moneyOK,next:'Tell the story',room:'<b>In class:</b> how many doublings fit in 40 years?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+function act(S,a,v){if(a==='gut')S.gut=v;else if(a==='addch'){S.ch=Math.min(60,S.ch+1);S.added++;if(S.added>=12)S.m[0]=true;}
+  else if(a==='meas')S.meas=Math.min(3,S.meas+1);else if(a==='ovl')S.overlay=!S.overlay;else if(a==='again')S.again=v;}
+function input(S,el){const set=(id,s)=>{const vv=document.getElementById(id+'V');if(vv)vv.textContent=s;};
+  if(el.id==='gg'){S.G=+el.value;set('gg','× '+S.G.toFixed(2));S.seenG[S.G.toFixed(2)]=1;const was=S.m[1];if(Object.keys(S.seenG).some(g=>Math.abs(g-6.85)<.03)&&Object.keys(S.seenG).some(g=>Math.abs(g-3)<.03))S.m[1]=true;return S.m[1]!==was;}
+  if(el.id==='tu'){S.turns=+el.value;set('tu',S.turns.toFixed(2));}
+  if(el.id==='yr'){S.yrs=+el.value;set('yr',S.yrs);return S.yrs===40||S.yrs===39;}return false;}
+function submit(S,f,num){
+  if(f==='rt'){const n=num('rtIn');if(n>=2.8&&n<=3.1){S.ratioOK=true;return true;}PS.fb('rtIn',n<1?'Divide the bigger one by the smaller one: 8.70 ÷ 2.95.':'8.70 ÷ 2.95, and 2.95 ÷ 1.00. Both give the same number.');return false;}
+  if(f==='two'){const n=num('twoIn');if(PS.near(n,8.7,.35)||n===9){S.twoOK=true;return true;}PS.fb('twoIn',PS.near(n,5.9,.3)||n===6?'Not 2.95 + 2.95. Multiply: 2.95 × 2.95.':'Multiply by 2.95 for each turn: 1 × 2.95 × 2.95.');return false;}
+  if(f==='mo'){const n=num('moIn');if(PS.near(n,14974,60)){S.moneyOK=true;return true;}PS.fb('moIn',PS.near(n,3800,50)?'That adds 7% of $1,000 each year (simple interest). Multiply by 1.07 forty times: 1.07 ^ 40.':'On a calculator: 1.07 ^ 40, then × 1000.');return false;}}
+
+PS.run({id:'nautilus',title:'Is the nautilus shell a golden spiral?',short:'The nautilus test',minutes:12,
+  eyebrow:'Exponential growth and logarithmic spirals · Precalculus',pic:'A nautilus shell cut in half, a shell you grow chamber by chamber, a measuring line across a real shell with a golden spiral laid on top, an exponential graph, and money growing at 7% a year.',
+  chapters:['Notice','Build it','Measure it','Find the rule','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,act,input,submit,
+  help:[{ask:'Nothing to do yet. Read the poster’s claim, then press Next.',another:'The golden ratio is about 1.618. The claim is that the shell’s spiral is built from that number.'},
+   {ask:'Pick your answer.',another:'Could you tell a golden spiral from another spiral just by looking? Or would you need numbers?'},
+   {ask:'Press Add a chamber 12 times, then set the slider to 6.85 and to 3.',another:'Each chamber is the last one made a little bigger. Watch how open the spiral gets with a big multiplier.'},
+   {ask:'Press Measure three times, then divide each distance by the next one in.',another:'8.70 ÷ 2.95 and 2.95 ÷ 1.00. Each turn in, the shell is that many times smaller.'},
+   {ask:'Work out the radius after 2 turns if it starts at 1 cm.',another:'Each turn multiplies by 2.95, so two turns is 1 × 2.95 × 2.95.'},
+   {ask:'Pick the best reply to the website.',another:'Did they choose the half-turn version before or after the first claim failed? Does it match the shell’s number?'},
+   {ask:'Slide to 40 years, then work out 1000 × 1.07^40.',another:'Use a calculator: 1.07, then the ^ key, then 40, then multiply by 1000.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: how a shell grows, what you measured, and why the poster is wrong.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{shell(c,600,340,REAL,48,300,{lw:5});},html:S=>`At first I thought the nautilus ${PS.sel('s_guess',['is a golden spiral','is not a golden spiral','couldn’t be judged without measuring'])}. Now I know ${PS.txt('s_know','what did you find?')}`},
+    {name:'Building it',draw:c=>{shell(c,600,340,6.85,40,300,{lw:5});},html:S=>`A shell grows by multiplying each chamber by ${PS.sel('s_same',['the same number','a bigger number each time','nothing'])}, so it keeps ${PS.txt('s_shape','what stays the same?')}`},
+    {name:'Measuring',draw:c=>{shell(c,600,340,REAL,48,300,{lw:5});c.strokeStyle='#c8102e';c.lineWidth=6;c.beginPath();c.moveTo(600,340);c.lineTo(920,340);c.stroke();},html:S=>`I measured about ${PS.num('s_ratio')} per turn. A golden spiral needs ${PS.num('s_gold')} per turn.`},
+    {name:'Think again',draw:c=>{PS.text(c,'φ ?',600,420,{s:220,w:700,a:'center',fixed:true,c:'#c8102e',math:true});},html:S=>`Changing the rule after measuring is a problem because ${PS.txt('s_moved','why?')}`}],
+    last:S=>`The same multiplying math shows up in ${PS.txt('s_use','money, followers, …')}`,
+    prefill:S=>{if(S.gut&&!S.ST.s_guess)S.ST.s_guess={yes:'is a golden spiral',no:'is not a golden spiral',measure:'couldn’t be judged without measuring'}[S.gut];},
+    right:{s_same:v=>v==='the same number',s_ratio:v=>parseFloat(v)>=2.8&&parseFloat(v)<=3.1,s_gold:v=>PS.near(parseFloat(v),6.85,.05)},
+    text:(S,g)=>[`1. At first I thought the nautilus ${g('s_guess')}. Now I know ${g('s_know')}`,`2. A shell grows by multiplying each chamber by ${g('s_same')}, so it keeps ${g('s_shape')}`,
+      `3. I measured about ${g('s_ratio')} per turn. A golden spiral needs ${g('s_gold')} per turn.`,`4. Changing the rule after measuring is a problem because ${g('s_moved')}`,`The same multiplying math shows up in ${g('s_use')}`]},
+  test:[
+   {q:'A snail shell grows 2.5 times wider every full turn. Starting at 4 mm, how wide is it after 2 turns?',answer:25,tol:.01,unit:'mm',hint:v=>v===14?'Not 4 + 2.5 × 4. Multiply twice: 4 × 2.5 × 2.5.':'4 × 2.5 × 2.5.',step:5,stepName:'the rule',why:'4 × 2.5² = 4 × 6.25 = 25 mm.'},
+   {q:'A golden spiral grows by φ ≈ 1.618 every quarter turn. About how much does it grow in one full turn?',answer:6.85,tol:.05,unit:'times',hint:v=>PS.near(v,6.47,.05)?'That is 4 × 1.618. It multiplies each quarter: 1.618⁴.':'1.618 × 1.618 × 1.618 × 1.618.',step:4,stepName:'measure the shell',why:'1.618⁴ ≈ 6.85.'},
+   {q:'Radii one turn apart on a shell are 9.0 cm and 3.0 cm. What is its growth per turn?',answer:3,tol:.01,unit:'',hint:'Divide the outer by the inner.',step:4,stepName:'measure the shell',why:'9.0 ÷ 3.0 = 3.'},
+   {q:'Why does a logarithmic spiral keep the same shape as it grows?',choices:['Every step multiplies by the same number','Every step adds the same length','It is a circle','It only grows at the edge'],answer:0,hint:'Think about the chambers: each is the last one made bigger by the same factor.',step:3,stepName:'grow a shell',why:'Same multiplier, same proportions at every size.'},
+   {q:'Someone changes their claim after a measurement proves them wrong. What is the problem?',choices:['A rule chosen to fit the data afterward has not been tested','Nothing: the newest claim is always best','Measurements are never accurate enough','The first claim must have been right'],answer:0,hint:'When was the rule picked?',step:6,stepName:'think again',why:'A real test names the rule first, then checks it with new data.'},
+   {q:'$1,000 grows 7% a year. About how much is it after 20 years?',answer:3870,tol:15,unit:'dollars',hint:v=>PS.near(v,2400,10)?'That is simple interest. Multiply by 1.07 twenty times: 1000 × 1.07^20.':'1000 × 1.07^20.',step:7,stepName:'saving money',why:'1000 × 1.07²⁰ ≈ $3,870.'}],
+  teach:`<h4>One idea, shown</h4><p>A logarithmic spiral grows by the same factor every turn: r = r₀ × G<sup>turns</sup>, an exponential. Students grow a shell chamber by chamber, measure a model of a real shell (about × 3 per turn), and test the famous golden-spiral claim (× 6.85 per turn), including the moved-target version (φ per half turn, × 2.62).</p>
+   <h4>Sources and notes</h4><ul><li>Measured nautilus shells come out near × 3 per turn (Sharp, <i>Nexus Network Journal</i>, citing Fonseca 1993; Falbo, <i>College Mathematics Journal</i>, 2005). The model shell here uses × 2.95.</li><li>Money example: $1,000 at 7% a year, compounded yearly. A simplified model, not financial advice.</li></ul>`});
+})();
+</script>
+</body>
+</html>

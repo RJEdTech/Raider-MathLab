@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How did Kepler find the planets’ rule? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202611291">
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202611291"></script>
+<script>
+(function(){
+'use strict';
+const {clamp,lerp,esc,easeOut}=PS.u,T=PS.text,P=PS.P;
+const PL=[['Mercury',.387,.241,'#9a8f86',4],['Venus',.723,.615,'#e3c27a',6],['Earth',1,1,'#3d7fd6',6],['Mars',1.524,1.881,'#c1502e',5],['Jupiter',5.203,11.86,'#d4a373',12],['Saturn',9.537,29.46,'#e6cf8f',10]];
+const cam=PS.cam({yaw:-.62,pitch:.45,cx:880,cy:430,scale:40}),turn=PS.turner(cam);
+const S={gut:null,plotted:{},p:1,seenP:{},fitOK:false,pick:'Jupiter',marsOK:false,logT:0,logOK:false,nepOK:false,again:null,per:8,exoOK:false};
+function reset(s){Object.assign(s,{gut:null,plotted:{},p:1,seenP:{},fitOK:false,pick:'Jupiter',marsOK:false,logT:0,logOK:false,nepOK:false,again:null,per:8,exoOK:false});}
+const orbR=a=>34+262*Math.sqrt(a/9.537);
+function sky(c,w){c.fillStyle=P.dark?'#070a14':'#0b1026';c.fillRect(0,0,w||1200,675);const R=PS.u.rnd(11);for(let i=0;i<160;i++)PS.dot(c,R()*(w||1200),R()*675,R()*1.5+.3,'rgba(255,255,255,'+(.3+R()*.6)+')');}
+function system(c,now,o){o=o||{};const cx=o.cx||340,cy=o.cy||338;c.save();
+  for(const p of PL){const r=orbR(p[1]);c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=1.2;c.stroke();}
+  const g=c.createRadialGradient(cx,cy,2,cx,cy,30);g.addColorStop(0,'#fff6c8');g.addColorStop(.4,'#ffcc33');g.addColorStop(1,'rgba(255,140,0,0)');PS.dot(c,cx,cy,30,g);
+  for(const p of PL){const a=now/3*2*Math.PI/p[2]+p[1]*3,r=orbR(p[1]),x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);PS.dot(c,x,y,p[4],p[3]);if(p[0]==='Saturn'){c.beginPath();c.ellipse(x,y,p[4]+8,4,-.3,0,Math.PI*2);c.strokeStyle='#e6cf8f';c.lineWidth=2;c.stroke();}
+    if(o.labels!==false)T(c,p[0],x,y-p[4]-6,{s:12,a:'center',c:'#e8e8ee'});}
+  c.restore();}
+/* scatter of T against a, with a curve T = a^p */
+function plot(c,x,y,w,h,o){o=o||{};const lg=o.log||0,amax=10,tmax=31;PS.card(c,x,y,w,h);const gx=x+58,gy=y+h-46,gw=w-80,gh=h-80;
+  const X=a=>{const lin=a/amax,lo=(Math.log10(a)+.5)/1.6;return gx+gw*lerp(lin,lo,lg);},Y=t=>{const lin=t/tmax,lo=(Math.log10(t)+.7)/2.3;return gy-gh*lerp(lin,lo,lg);};
+  c.strokeStyle=P.grid;c.lineWidth=1;
+  const ticksA=lg>.5?[.3,1,3,10]:[0,2,4,6,8,10],ticksT=lg>.5?[.3,1,3,10,30]:[0,5,10,15,20,25,30];
+  ticksA.forEach(a=>{if(a<=0&&lg>0)return;const X0=X(Math.max(a,.001));c.beginPath();c.moveTo(X0,gy);c.lineTo(X0,gy-gh);c.stroke();T(c,String(a),X0,gy+18,{s:12,a:'center',c:P.muted});});
+  ticksT.forEach(t=>{if(t<=0&&lg>0)return;const Y0=Y(Math.max(t,.001));c.beginPath();c.moveTo(gx,Y0);c.lineTo(gx+gw,Y0);c.stroke();T(c,String(t),gx-8,Y0+4,{s:12,a:'right',c:P.muted});});
+  T(c,lg>.5?'distance from Sun (AU, log scale)':'distance from Sun (AU)',gx+gw/2,gy+38,{s:13,a:'center',c:P.muted});T(c,lg>.5?'years (log)':'years per orbit',x+14,y+24,{s:13,c:P.muted});
+  if(o.p){c.beginPath();for(let i=0;i<=120;i++){const a=.3+(amax-.3)*i/120,t=Math.pow(a,o.p);if(t>tmax*1.05)break;const px=X(a),py=Y(t);i?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=P.rj;c.lineWidth=3;c.stroke();}
+  PL.forEach(p=>{if(o.only&&!o.only[p[0]])return;const px=X(p[1]),py=Y(p[2]);if(o.p){const ty=Y(Math.pow(p[1],o.p));c.setLineDash([4,4]);c.strokeStyle=P.muted;c.beginPath();c.moveTo(px,py);c.lineTo(px,Math.max(y+30,Math.min(gy,ty)));c.stroke();c.setLineDash([]);}
+    PS.dot(c,px,py,7,p[3],P.fg,1.5);T(c,p[0],px+10,py-8,{s:12,w:700});});
+  return{X,Y};}
+function fitErr(p){return PL.reduce((s,q)=>s+Math.abs(Math.log10(Math.pow(q[1],p))-Math.log10(q[2])),0)/PL.length;}
+
+/* the square T × T and the cube a × a × a, same unit */
+function squareCube(c,pl){const a=pl[1],t=pl[2],u=Math.min(26,300/t);const sx=50,sy=620-t*u;
+  c.fillStyle=PS.shade('#1b6fc4',P.dark?.7:1.5,.5);c.fillRect(sx,sy,t*u,t*u);c.strokeStyle=P.blue;c.lineWidth=2.5;c.strokeRect(sx,sy,t*u,t*u);
+  c.strokeStyle=PS.shade('#1b6fc4',1,.5);c.lineWidth=1;for(let i=1;i<t;i++){c.beginPath();c.moveTo(sx+i*u,sy);c.lineTo(sx+i*u,sy+t*u);c.moveTo(sx,sy+i*u);c.lineTo(sx+t*u,sy+i*u);c.stroke();}
+  T(c,'T × T = '+t+' × '+t,sx,sy-34,{s:17,w:700,c:P.blue});T(c,'= '+(t*t).toFixed(2)+' squares',sx,sy-12,{s:17,w:700,c:P.blue});
+  cam.scale=u;cam.cx=820;cam.cy=470+a*u*.25;PS.boxes(c,cam,[{x:-a/2,y:0,z:-a/2,w:a,h:a,d:a,color:'#d9822b',line:'rgba(80,40,0,.8)',lw:2}]);
+  const L=(p,q)=>{const A=PS.proj(cam,p),B=PS.proj(cam,q);c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.stroke();};c.strokeStyle='rgba(80,40,0,.45)';c.lineWidth=1;
+  const h=a/2,vis=n=>PS.rot(cam,n)[2]<0;for(let i=1;i<a;i++){const s=-h+i;
+    if(vis([0,1,0])){L([s,a,-h],[s,a,h]);L([-h,a,s],[h,a,s]);}
+    if(vis([0,0,-1])){L([s,0,-h],[s,a,-h]);L([-h,i,-h],[h,i,-h]);}if(vis([0,0,1])){L([s,0,h],[s,a,h]);L([-h,i,h],[h,i,h]);}
+    if(vis([-1,0,0])){L([-h,0,s],[-h,a,s]);L([-h,i,-h],[-h,i,h]);}if(vis([1,0,0])){L([h,0,s],[h,a,s]);L([h,i,-h],[h,i,h]);}}
+  T(c,'a × a × a = '+a+'³',820,90,{s:17,w:700,a:'center',c:P.orange});T(c,'= '+(a**3).toFixed(2)+' cubes',820,114,{s:17,w:700,a:'center',c:P.orange});}
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'data',ch:1},{id:'try',ch:2},{id:'cube',ch:3},{id:'logs',ch:4},{id:'neptune',ch:5},{id:'again',ch:6},{id:'who',ch:7},{id:'story',ch:8}];
+function draw(c,S,id,X){const now=X.now;if(!cam.touched)cam.yaw=-.62+Math.sin(now*.3)*.12;
+  if(id==='look'||id==='gut'){sky(c);system(c,now,{});T(c,'Distances squeezed to fit; speeds are real (1 year = 3 seconds).',340,660,{s:12,a:'center',c:'#aab'});
+    PS.card(c,720,60,450,id==='gut'?250:200);if(id==='look'){T(c,'Mercury: 88 days. Saturn: 29.5 years.',742,100,{s:18,w:700});PS.wrap(c,'In 1600, Johannes Kepler got the life’s work of Tycho Brahe: 20 years of careful sky measurements, made without a telescope. He looked for a rule for 18 more years.',742,134,406,{s:16});}
+    else{T(c,'Earth: 1 AU from the Sun, 1 year.',742,100,{s:17,w:700});T(c,'A planet 2 AU away takes…',742,136,{s:17});if(S.gut)T(c,'You said: '+{same:'the same time',two:'2 times as long',more:'more than 2 times',less:'less than 2 times'}[S.gut],742,190,{s:16,w:700,c:P.magenta});
+      T(c,'(1 AU = Earth’s distance from the Sun)',742,280,{s:13,c:P.muted});}return;}
+  if(id==='data'){sky(c,480);system(c,now,{cx:240,cy:338,labels:false});const only=S.plotted;plot(c,500,40,670,600,{only});
+    T(c,'Tap a planet’s name in the panel to plot it.',240,650,{s:13,a:'center',c:'#aab'});return;}
+  if(id==='try'){plot(c,30,30,700,615,{p:S.p});const e=fitErr(S.p);PS.card(c,750,30,420,330);T(c,'Your rule',772,70,{s:16,c:P.muted});T(c,'T = a',772,130,{s:48,w:700,math:true,it:true});T(c,S.p.toFixed(2),900,96,{s:28,w:700,c:P.rjInk,math:true});
+    T(c,'How far off, on average',772,190,{s:15,c:P.muted});PS.rr(c,772,204,370,22,11);c.fillStyle=P.grid;c.fill();PS.rr(c,772,204,Math.max(22,370*Math.min(1,e/.6)),22,11);c.fillStyle=e<.01?P.good:e<.15?P.orange:P.rj;c.fill();
+    T(c,e<.01?'Every planet sits on the curve.':'Dashed lines show each miss.',772,256,{s:15,w:700,c:e<.01?P.good:P.fg});
+    PS.card(c,750,380,420,265);T(c,'Kepler’s data',772,414,{s:15,w:700});T(c,'a (AU)',870,440,{s:12,a:'right',c:P.muted});T(c,'T (years)',990,440,{s:12,a:'right',c:P.muted});T(c,'a^'+S.p.toFixed(2),1130,440,{s:12,a:'right',c:P.muted});
+    PL.forEach((p,i)=>{const y=466+i*28;T(c,p[0],772,y,{s:14});T(c,String(p[1]),870,y,{s:14,a:'right'});T(c,String(p[2]),990,y,{s:14,a:'right',w:700});T(c,Math.pow(p[1],S.p).toFixed(2),1130,y,{s:14,a:'right',c:Math.abs(Math.log10(Math.pow(p[1],S.p)/p[2]))<.02?P.good:P.rjInk});});return;}
+  if(id==='cube'){const pl=PL.find(p=>p[0]===S.pick);squareCube(c,pl);
+    PS.card(c,480,40,190,140);T(c,S.pick,500,76,{s:18,w:700});T(c,'a = '+pl[1]+' AU',500,110,{s:15});T(c,'T = '+pl[2]+' years',500,140,{s:15});
+    const r=(pl[2]**2)/(pl[1]**3);T(c,'T² ÷ a³ = '+r.toFixed(3),575,640,{s:20,w:700,a:'center',c:Math.abs(r-1)<.01?P.good:P.fg});return;}
+  if(id==='logs'){plot(c,30,30,760,615,{p:1.5,log:S.logT});PS.card(c,810,30,360,320);T(c,S.logT>.5?'On log scales':'On plain scales',832,70,{s:18,w:700});
+    PS.wrap(c,S.logT>.5?'The curve becomes a straight line. Its slope is the power.':'A curve that bends up. Hard to read the power from it.',832,102,316,{s:15});
+    if(S.logT>.5){T(c,'Earth: (0, 0)',832,190,{s:15,math:true});T(c,'Jupiter: (0.716, 1.074)',832,218,{s:15,math:true});T(c,'slope = 1.074 ÷ 0.716',832,262,{s:18,math:true});if(S.logOK)T(c,'= 1.50',832,296,{s:26,w:700,c:P.good,math:true});}return;}
+  if(id==='neptune'){sky(c);const cx=330,cy=338;system(c,now,{cx,cy,labels:false});const r=318;c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.setLineDash([6,6]);c.strokeStyle='rgba(120,170,255,.6)';c.lineWidth=1.5;c.stroke();c.setLineDash([]);
+    const a=now/3*2*Math.PI/164.8+1;PS.dot(c,cx+r*Math.cos(a),cy+r*Math.sin(a),9,'#4f7be8');T(c,'Neptune',cx+r*Math.cos(a),cy+r*Math.sin(a)-14,{s:13,a:'center',c:'#e8e8ee'});
+    PS.card(c,700,60,470,S.nepOK?330:220);T(c,'Neptune: a = 30.07 AU',722,100,{s:20,w:700});T(c,'Found in 1846, after Kepler had died.',722,132,{s:15,c:P.muted});
+    if(S.nepOK){T(c,'T = 30.07^1.5 = 164.9 years',722,186,{s:20,w:700,math:true,c:P.good});T(c,'Measured: 164.8 years',722,222,{s:18});PS.wrap(c,'Urbain Le Verrier used this kind of math to predict where an unseen planet had to be. Johann Galle pointed a telescope there and found Neptune, about 1° from the prediction.',722,262,426,{s:14});}
+    return;}
+  if(id==='again'){sky(c);// nested shells: sphere-cube-sphere sketch
+    const cx=330,cy=338;[260,190,150,95].forEach((r,i)=>{c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.strokeStyle=['#e6cf8f','#d4a373','#c1502e','#3d7fd6'][i];c.lineWidth=2;c.stroke();});
+    c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;const s=184/Math.SQRT2;c.strokeRect(cx-s,cy-s,2*s,2*s);c.beginPath();c.moveTo(cx,cy-190*.98);c.lineTo(cx+190*.85,cy+95);c.lineTo(cx-190*.85,cy+95);c.closePath();c.stroke();
+    T(c,'Saturn',cx,cy-266,{s:12,a:'center',c:'#e6cf8f'});T(c,'Jupiter',cx,cy-196,{s:12,a:'center',c:'#d4a373'});T(c,'cube',cx+s-20,cy+s-8,{s:12,c:'#fff',a:'right'});
+    PS.card(c,700,40,470,300);T(c,'Kepler’s first big idea (1596)',722,78,{s:18,w:700});PS.wrap(c,'The planets’ orbits sit on shells nested around the five perfect solids: a cube between Saturn and Jupiter, then a tetrahedron, and so on. Beautiful, and he loved it.',722,110,426,{s:15});
+    PS.wrap(c,'Kepler, a devout Christian, saw the heavens’ math as part of God’s order. He still let the measurements decide.',722,250,426,{s:15,c:P.muted});return;}
+  if(id==='who'){c.fillStyle=P.dark?'#070a14':'#0b1026';c.fillRect(0,0,1200,675);const a=Math.cbrt(S.per*S.per),cx=330,cy=338,sc=Math.min(60,280/Math.max(a,1));
+    const g=c.createRadialGradient(cx,cy,2,cx,cy,26);g.addColorStop(0,'#fff6c8');g.addColorStop(.5,'#ffcc33');g.addColorStop(1,'rgba(255,140,0,0)');PS.dot(c,cx,cy,26,g);
+    c.beginPath();c.arc(cx,cy,sc,0,Math.PI*2);c.strokeStyle='rgba(61,127,214,.7)';c.setLineDash([5,5]);c.stroke();c.setLineDash([]);T(c,'Earth’s orbit',cx+sc+6,cy,{s:12,c:'#9cc'});
+    c.beginPath();c.arc(cx,cy,a*sc,0,Math.PI*2);c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=2;c.stroke();const an=now/3*2*Math.PI/S.per;PS.dot(c,cx+a*sc*Math.cos(an),cy+a*sc*Math.sin(an),8,'#c78bf0');
+    PS.card(c,700,40,470,360);T(c,'A planet around a star like the Sun',722,78,{s:18,w:700});PS.wrap(c,'Telescopes see the star dim each time the planet passes in front. The time between dips is the year.',722,108,426,{s:15});
+    T(c,'Its year: '+S.per+' Earth years',722,200,{s:20,w:700});T(c,S.exoOK?'a = T^(2/3) = '+a.toFixed(2)+' AU':'Distance: ?',722,240,{s:20,w:700,c:S.exoOK?P.good:P.muted,math:S.exoOK});
+    PS.wrap(c,'NASA’s Kepler telescope, named for him, found thousands of planets around other stars this way (2009 to 2018).',722,300,426,{s:14,c:P.muted});return;}
+  if(id==='story'){squareCube(c,PL[4]);}
+}
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Planets far from the Sun are slow. Is there a rule?',sub:'<p>Watch: Mercury races around, Saturn barely moves. Kepler had the best measurements in the world and wanted the rule that links a planet’s distance to its year.</p><p>You will try rules yourself, build them as squares and cubes, and test them on a planet Kepler never saw.</p>',ok:true,room:'<b>In class:</b> why would a far planet take longer? Two reasons.'};
+  case 'gut':return{cap:S.gut?'Keep your guess. The data will decide.':'Your gut: twice as far, how long a year?',sub:S.gut?'Next, plot the planets.':'Pick one.',ctl:PS.picks('gut',[['same','The same, 1 year'],['two','2 years'],['more','More than 2 years'],['less','Less than 2 years']],S.gut),ok:!!S.gut,room:'<b>In class:</b> hands up for each choice.'};
+  case 'data':{const n=Object.keys(S.plotted).length;return{cap:n===6?'Not a straight line. The year grows faster than the distance.':'Plot Kepler’s planets.',
+    sub:n===6?`<p>Jupiter is 5.2 times as far as Earth but takes 11.9 years. ${S.gut==='more'?'Your gut was right: more than double.':'So twice as far means more than twice as long.'}</p>`:'<p>a is the distance from the Sun in AU. T is the time for one orbit in years. Tap each planet.</p>',
+    ctl:PL.map(p=>`<button class="btn pick ${S.plotted[p[0]]?'on':''}" data-act="plot" data-v="${p[0]}">${p[0]}: a = ${p[1]}, T = ${p[2]}</button>`).join(''),ok:n===6,room:'<b>In class:</b> does the curve bend up or down?'};}
+  case 'try':{const ok=S.fitOK;return{cap:ok?'T = a^1.5 fits every planet.':'Try a rule: T = a to some power.',
+    sub:PS.miss([['Try power 1 (T = a). Where does it miss?',!!S.seenP['1.00']],['Try power 2 (T = a²).',!!S.seenP['2.00']],['Find the power that puts every planet on the curve.',ok]])+(ok?'<p style="margin-top:10px">A power of 1.5 means T² = a³: square the year, cube the distance, and they match.</p>':''),
+    ctl:PS.slider('pp','Power',1,2,.01,S.p,S.p.toFixed(2))+(ok?'':'<button class="btn sm" data-act="showp">Stuck? Show me</button>'),ok,room:'<b>In class:</b> Kepler tried rules like these by hand for years.'};}
+  case 'cube':return{cap:S.marsOK?'A square of years equals a cube of distance.':'Build it: a square of years, a cube of distance.',
+    sub:S.marsOK?'<p>For every planet, the square with side T holds as many unit squares as the cube with side a holds unit cubes. That is <b>Kepler’s third law: T² = a³</b> (for our Sun, in years and AU). He published it in 1619.</p>':`<p>Jupiter: 11.86² ≈ 140.7 squares, and 5.203³ ≈ 140.8 cubes. Now you do Mars: a = 1.524 AU, T = 1.881 years.</p>${PS.ask('ms','Mars: a³ =','msIn','Check',90)}`,
+    ctl:PS.picks('pick',PL.map(p=>[p[0],p[0]]),S.pick),ok:S.marsOK,room:'<b>In class:</b> drag the cube to turn it. Why a cube for distance?'};
+  case 'logs':return{cap:S.logOK?'The slope is the power: 1.5.':'Find the rule another way: logs.',
+    sub:S.logOK?'<p>Logs turn powers into slopes, because log(a<sup>1.5</sup>) = 1.5 × log(a). Scientists still do this today: if data makes a straight line on log scales, it follows a power rule, and the slope is the power.</p>':`<p>Switch both axes to log scales and watch the curve.</p>${S.logT>.5?PS.ask('lg','Slope = 1.074 ÷ 0.716 =','lgIn','Check',90):''}`,
+    ctl:`<button class="btn ${S.logT>.5?'sm':'primary'}" data-act="log">${S.logT>.5?'Back to plain scales':'Switch to log scales'}</button>`,ok:S.logOK,room:'<b>In class:</b> where else have you seen a log scale? (Earthquakes, sound…)'};
+  case 'neptune':return{cap:S.nepOK?'The rule works on a planet Kepler never saw.':'Test it: predict Neptune’s year.',
+    sub:S.nepOK?'<p>A rule found from six planets predicted a seventh and eighth. That is the test a real pattern has to pass: new data it was not built from.</p>':`<p>Neptune is 30.07 AU from the Sun. Use T = a<sup>1.5</sup> (on a calculator: 30.07 ^ 1.5).</p>${PS.ask('np','Neptune’s year:','npIn','Check',100)}`,ok:S.nepOK,room:'<b>In class:</b> how old would you be in Neptune years?'};
+  case 'again':return{cap:S.again==='data'?'Even a beautiful pattern has to fit the data.':'Think again: Kepler’s favorite idea was wrong.',
+    sub:S.again==='data'?'<p>His nested solids were off by too much for Tycho’s careful numbers, so he gave them up, and the search led him to T² = a³. The solids also fail for Uranus and Neptune, found later. A pattern you love is a guess until the measurements agree.</p>':'<p>What made Kepler give up his nested solids?</p>',
+    ctl:PS.picks('again',[['data','Tycho’s measurements did not fit them'],['church','The church banned the idea'],['tele','Telescopes showed the solids were missing'],['bored','He lost interest']],S.again),ok:S.again==='data',room:'<b>In class:</b> when have you held onto an idea after the evidence went the other way?'};
+  case 'who':return{cap:S.exoOK?'A planet with an 8-year orbit is 4 AU out.':'Who is doing this: planet hunters.',
+    sub:S.exoOK?'<p>Run the rule backward: a = T<sup>2/3</sup>. Astronomers do this for thousands of planets around other stars (adjusting for the star’s mass), to see which ones might be at the right distance for liquid water.</p><p class="deeper"><b>Go deeper:</b> <a href="https://science.nasa.gov/mission/kepler/" target="_blank" rel="noopener">NASA: the Kepler mission ↗</a></p>':`<p>A planet around a star like the Sun has a year of 8 Earth years. How far is it from its star? Run the rule backward: a³ = T² = 64.</p>${PS.ask('ex','Distance (AU):','exIn','Check',80)}`,
+    ctl:PS.slider('per','Planet’s year (Earth years)',1,30,1,S.per,S.per),ok:S.exoOK,next:'Tell the story',room:'<b>In class:</b> what number cubed is 64?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+function act(S,a,v){if(a==='again')S.again=v;else if(a==='gut')S.gut=v;else if(a==='plot')S.plotted[v]=1;else if(a==='pick')S.pick=v;
+  else if(a==='showp'){S.p=1.5;S.seenP['1.00']=S.seenP['2.00']=1;S.fitOK=true;}
+  else if(a==='log'){const t0=S.logT,t1=t0>.5?0:1;PS.anim(1500,t=>{S.logT=lerp(t0,t1,t);}).then(()=>PS.ui());return false;}}
+function input(S,el){if(el.id==='pp'){S.p=+el.value;S.seenP[S.p.toFixed(2)]=1;const vv=document.getElementById('ppV');if(vv)vv.textContent=S.p.toFixed(2);
+    const was=S.fitOK;if(S.seenP['1.00']&&S.seenP['2.00']&&fitErr(S.p)<.01)S.fitOK=true;return S.fitOK!==was||S.p===1||S.p===2;}
+  if(el.id==='per'){S.per=+el.value;const vv=document.getElementById('perV');if(vv)vv.textContent=S.per;}return false;}
+function submit(S,f,num){
+  if(f==='ms'){const n=num('msIn');if(PS.near(n,3.54,.02)){S.marsOK=true;S.pick='Mars';return true;}PS.fb('msIn',PS.near(n,4.57,.02)?'That is 1.524 × 3. Cube means 1.524 × 1.524 × 1.524.':PS.near(n,2.32,.02)?'That is 1.524². Multiply by 1.524 once more.':'1.524 × 1.524 × 1.524. Compare with 1.881 × 1.881.');return false;}
+  if(f==='lg'){const n=num('lgIn');if(PS.near(n,1.5,.01)){S.logOK=true;return true;}PS.fb('lgIn','Divide: 1.074 ÷ 0.716.');return false;}
+  if(f==='np'){const n=num('npIn');if(PS.near(n,164.9,.6)){S.nepOK=true;return true;}PS.fb('npIn',PS.near(n,45.1,.3)?'That is 30.07 × 1.5. The 1.5 is a power: 30.07 ^ 1.5, or 30.07 × √30.07.':'Type 30.07 ^ 1.5 on a calculator, or work out 30.07 × √30.07.');return false;}
+  if(f==='ex'){const n=num('exIn');if(PS.near(n,4,.02)){S.exoOK=true;S.per=8;return true;}PS.fb('exIn',PS.near(n,21.3,.2)?'Not 64 ÷ 3. Find the number that times itself 3 times makes 64.':'What number × itself × itself = 64? Try 4.');return false;}}
+function down(S,p,id){if((id==='cube'||id==='story')&&p.x>560)return turn.down(p);return false;}
+
+PS.run({id:'kepler',title:'How did Kepler find the planets’ rule?',short:'Kepler’s rule',minutes:15,
+  eyebrow:'Power functions and logarithms · Algebra 2 · Precalculus',pic:'The planets orbiting the Sun, a graph of distance against year where you fit a power, a square of years beside a cube of distance, a log-log plot, Neptune, Kepler’s nested solids, and a planet around another star.',
+  chapters:['Notice','Plot it','Try a rule','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,act,input,submit,down,
+  move:(S,p)=>turn.move(p),up:()=>turn.up(),hover:(S,p,id)=>(id==='cube'||id==='story')&&p.x>560?'grab':'',
+  help:[{ask:'Nothing to do yet. Watch the planets, then press Next.',another:'Each dot is a planet. Inner planets go around many times while the outer ones go around once.'},
+   {ask:'Pick how long you think a planet twice as far would take.',another:'A planet farther out has a longer path to travel. Does it also move slower?'},
+   {ask:'Tap each planet’s button to put it on the graph.',another:'Each dot shows distance across and years up. Look at whether the dots make a straight line.'},
+   {ask:'Drag the power slider to 1, then 2, then find where every dot sits on the red curve.',another:'Watch the dashed lines and the bar. When the bar is green and tiny, the curve passes through every planet. Try between 1.4 and 1.6.'},
+   {ask:'Work out 1.524 × 1.524 × 1.524 for Mars and type it.',another:'Cubing means multiplying a number by itself three times. Then compare it with 1.881 × 1.881.'},
+   {ask:'Switch to log scales, then divide 1.074 by 0.716.',another:'On log scales the dots line up. Slope is rise ÷ run, from Earth at (0, 0) to Jupiter.'},
+   {ask:'Work out 30.07 to the power 1.5 and type it.',another:'To the power 1.5 means the number times its square root: 30.07 × √30.07.'},
+   {ask:'Pick why Kepler gave up his nested solids.',another:'Kepler trusted Tycho’s numbers. What happens to an idea when careful numbers disagree with it?'},
+   {ask:'Find the distance for a planet with an 8-year orbit and type it.',another:'T² = 8 × 8 = 64, so a³ must be 64. Which number times itself three times makes 64?'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the data, the rule, the square and the cube, and how it was tested.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{sky(c);system(c,2,{labels:false,cx:600});},html:S=>`I guessed a planet twice as far would take ${PS.sel('s_guess',['the same time','2 years','more than 2 years','less than 2 years'])}. It takes about ${PS.num('s_real')} years.`},
+    {name:'The rule',draw:c=>{plot(c,40,30,1120,615,{p:1.5});},html:S=>`The rule is T = a to the power ${PS.num('s_pow')}, so T² = ${PS.sel('s_cube',['a³','a²','2a'])}.`},
+    {name:'Square and cube',draw:c=>{squareCube(c,PL[4]);},html:S=>`For Jupiter, a square with side 11.86 and a cube with side 5.203 both hold about ${PS.num('s_140')}. That shows ${PS.txt('s_show','what does it show?')}`},
+    {name:'Think again',draw:c=>{sky(c);[260,190,150].forEach(r=>{c.beginPath();c.arc(600,338,r,0,Math.PI*2);c.strokeStyle='#e6cf8f';c.lineWidth=5;c.stroke();});},html:S=>`Kepler dropped his favorite idea because ${PS.txt('s_drop','why?')}`}],
+    last:S=>`A rule passes the real test when ${PS.txt('s_test','what has to happen?')}`,
+    prefill:S=>{if(S.gut&&!S.ST.s_guess)S.ST.s_guess={same:'the same time',two:'2 years',more:'more than 2 years',less:'less than 2 years'}[S.gut];},
+    right:{s_real:v=>PS.near(parseFloat(v),2.83,.05),s_pow:v=>PS.near(parseFloat(v),1.5,.001),s_cube:v=>v==='a³',s_140:v=>PS.near(parseFloat(v),141,1.5)},
+    text:(S,g)=>[`1. I guessed a planet twice as far would take ${g('s_guess')}. It takes about ${g('s_real')} years.`,`2. The rule is T = a to the power ${g('s_pow')}, so T² = ${g('s_cube')}.`,
+      `3. For Jupiter, a square with side 11.86 and a cube with side 5.203 both hold about ${g('s_140')}. That shows ${g('s_show')}`,`4. Kepler dropped his favorite idea because ${g('s_drop')}`,`A rule passes the real test when ${g('s_test')}`]},
+  test:[
+   {q:'A planet is 4 AU from a star like the Sun. Use T² = a³ to find its year.',answer:8,tol:.01,unit:'years',hint:v=>v===64?'64 is T². Take the square root.':v===16?'16 is a². Use a³ = 4 × 4 × 4.':'a³ = 64, so T² = 64.',step:5,stepName:'square and cube',why:'4³ = 64 = T², so T = 8 years.'},
+   {q:'Which line on log scales means T = a^1.5?',choices:['A straight line with slope 1.5','A straight line with slope 1','A curve that bends up','A flat line'],answer:0,hint:'Logs turn the power into a slope.',step:6,stepName:'logs',why:'log T = 1.5 × log a: a straight line with slope 1.5.'},
+   {q:'A planet is 9 AU from a star like the Sun. How long is its year?',answer:27,tol:.01,unit:'years',hint:v=>PS.near(v,13.5,.1)?'Not 9 × 1.5. The 1.5 is a power: 9 × √9.':'T = 9^1.5 = 9 × √9.',step:7,stepName:'predict Neptune',why:'9 × √9 = 9 × 3 = 27 years.'},
+   {q:'A planet twice as far as Earth from the Sun takes about how many years?',answer:2.83,tol:.03,unit:'years',hint:v=>v===2?'Twice as far takes more than twice as long.':'T = 2^1.5 = 2 × √2.',step:4,stepName:'try a rule',why:'2 × √2 ≈ 2.83 years.'},
+   {q:'Kepler gave up his nested-solids idea because…',choices:['Tycho’s measurements did not fit it','No one liked it','He found it in an old book','It was too simple'],answer:0,hint:'What decides whether a pattern is real?',step:8,stepName:'think again',why:'The data decided, even against an idea he loved.'},
+   {q:'T² ÷ a³ for Saturn (a = 9.537, T = 29.46) is closest to…',choices:['1','29','9.5','0.5'],answer:0,hint:'Work out 29.46² and 9.537³, then divide.',step:5,stepName:'square and cube',why:'867.9 ÷ 867.4 ≈ 1.00.'}],
+  teach:`<h4>One idea, shown</h4><p>Kepler’s third law, T² = a³ (years and AU, for the Sun): students plot the six planets Kepler knew, fit a power by hand, build T² as a square and a³ as a cube, read the power as a slope on log scales, and test the rule on Neptune and on a planet around another star.</p>
+   <h4>Numbers</h4><ul><li>Semi-major axes and periods: Mercury 0.387, 0.241; Venus 0.723, 0.615; Earth 1, 1; Mars 1.524, 1.881; Jupiter 5.203, 11.86; Saturn 9.537, 29.46; Neptune 30.07 AU, 164.8 years.</li><li>Kepler published the law in <i>Harmonices Mundi</i> (1619). The nested-solids model is from <i>Mysterium Cosmographicum</i> (1596).</li><li>Orbits are drawn as circles with distances squeezed (square-root scale); the periods in the animation are real.</li></ul>`});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why do some cicadas come out every 17 years? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202611291">
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202611291"></script>
+<script>
+(function(){
+'use strict';
+const {clamp,lerp,esc,easeOut}=PS.u,T=PS.text,P=PS.P;
+const gcd=(a,b)=>b?gcd(b,a%b):a,lcm=(a,b)=>a*b/gcd(a,b);
+const meets=(c,p,Y)=>Math.floor((Y||100)/lcm(c,p));
+const total=c=>[2,3,4,5,6].reduce((s,p)=>s+meets(c,p),0);
+const factors=n=>{const f=[];let m=n;for(let d=2;d*d<=m;d++)while(m%d===0){f.push(d);m/=d;}if(m>1)f.push(m);return f;};
+const FC={2:'#1b6fc4',3:'#d9822b',5:'#2e8b57',7:'#6d4bd1',11:'#a8178f',13:'#c8102e',17:'#7a4a10'};
+const S={gut:null,c:12,p:4,tried:{},m:[false,false,false],lcmOK:false,lcm2OK:false,broodOK:false,again:null,mulOK:false,facOK:false,tries:[]};
+function reset(s){Object.assign(s,{gut:null,c:12,p:4,tried:{},m:[false,false,false],lcmOK:false,lcm2OK:false,broodOK:false,again:null,mulOK:false,facOK:false,tries:[]});}
+
+function cicada(c,x,y,s){c.save();c.translate(x,y);c.scale(s,s);
+  c.fillStyle='rgba(230,240,245,.55)';c.strokeStyle='#d9822b';c.lineWidth=1.2;
+  [[1,-1],[1,1]].forEach(([d,e])=>{c.beginPath();c.ellipse(-30,e*16,58,15,e*.18,0,Math.PI*2);c.fill();c.stroke();for(let i=0;i<4;i++){c.beginPath();c.moveTo(10,e*6);c.lineTo(-70+i*14,e*(14+i*3));c.stroke();}});
+  c.fillStyle='#1a1410';c.beginPath();c.ellipse(-4,0,30,13,0,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(26,0,12,15,0,0,Math.PI*2);c.fill();
+  PS.dot(c,32,-12,5.5,'#d8202a');PS.dot(c,32,12,5.5,'#d8202a');c.fillStyle='#d9822b';c.fillRect(-26,-2,40,4);c.restore();}
+function ground(c){c.fillStyle=P.dark?'#2a2016':'#7a5a3a';c.fillRect(0,520,1200,155);const R=PS.u.rnd(5);for(let i=0;i<60;i++){c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.arc(R()*1200,540+R()*130,R()*5+2,0,Math.PI*2);c.fill();}
+  c.fillStyle=P.dark?'#1f3a22':'#5f9a4a';c.fillRect(0,505,1200,18);}
+/* the timeline: cicada years above, predator booms below, meetings in red */
+function timeline(c,cc,pp,Y,x0,y0,w){const X=yr=>x0+w*yr/Y;c.strokeStyle=P.fg;c.lineWidth=2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+w,y0);c.stroke();
+  for(let yr=0;yr<=Y;yr+=10){c.beginPath();c.moveTo(X(yr),y0-6);c.lineTo(X(yr),y0+6);c.stroke();T(c,String(yr),X(yr),y0+26,{s:12,a:'center',c:P.muted});}
+  for(let yr=pp;yr<=Y;yr+=pp)PS.dot(c,X(yr),y0+44,6,P.ghost);
+  for(let yr=cc;yr<=Y;yr+=cc){const hit=yr%pp===0;if(hit){c.fillStyle='rgba(200,16,46,.18)';c.fillRect(X(yr)-10,y0-70,20,128);}cicada(c,X(yr),y0-40,.34);if(hit)T(c,String(yr),X(yr),y0-82,{s:13,w:700,a:'center',c:P.rjInk});}
+  T(c,'cicadas come out',x0,y0-96,{s:13,c:P.orange,w:700});T(c,'predators boom',x0,y0+72,{s:13,c:P.ghost,w:700});}
+function blocks(c,n,x,y,sz){const f=factors(n);f.forEach((d,i)=>{PS.rr(c,x+i*(sz+6),y,sz,sz,8);c.fillStyle=FC[d]||'#555';c.fill();T(c,String(d),x+i*(sz+6)+sz/2,y+sz*.66,{s:sz*.42/PS.K(),w:700,a:'center',c:'#fff'});});return f.length*(sz+6);}
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'broods',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#1c2a38':'#cfe6f5';c.fillRect(0,0,1200,520);ground(c);
+    c.strokeStyle='#6b4a2a';c.lineWidth=16;c.beginPath();c.moveTo(180,505);c.lineTo(200,120);c.stroke();c.lineWidth=7;c.beginPath();c.moveTo(196,240);c.lineTo(330,150);c.moveTo(198,330);c.lineTo(80,250);c.stroke();
+    const R=PS.u.rnd(9);for(let i=0;i<14;i++)cicada(c,60+R()*360,140+R()*320,.5+R()*.2);
+    for(let i=0;i<10;i++){const x=40+i*45,y=560+R()*60;c.fillStyle='#1a1410';PS.dot(c,x,y,7,'#1a1410');}T(c,'exit holes',230,650,{s:13,a:'center',c:'#f0e0c0'});
+    cicada(c,620,330,2.4);
+    PS.card(c,760,40,410,id==='gut'?250:300);
+    if(id==='look'){T(c,'Spring 2024, Illinois',782,78,{s:18,w:700});PS.wrap(c,'Two broods came out at once: one that appears every 13 years and one that appears every 17. The last time those two met was 1803.',782,110,370,{s:16});PS.wrap(c,'They spend the years in between underground, as nymphs feeding on tree roots.',782,232,370,{s:15,c:P.muted});}
+    else{T(c,'A predator booms every 4 years.',782,78,{s:18,w:700});T(c,'Which cicada cycle meets it',782,112,{s:17});T(c,'the fewest times?',782,138,{s:17});if(S.gut)T(c,'You said: every '+S.gut+' years',782,200,{s:17,w:700,c:P.magenta});}
+    return;}
+  if(id==='build'){timeline(c,S.c,S.p,100,60,190,1080);
+    PS.card(c,60,330,520,320);T(c,'Every '+S.c+' years vs every '+S.p,82,370,{s:18,w:700});T(c,'Meetings in 100 years:',82,410,{s:16,c:P.muted});T(c,String(meets(S.c,S.p)),82,470,{s:52,w:700,c:meets(S.c,S.p)>2?P.rjInk:P.good});
+    T(c,'Meetings with predators that boom every 2, 3, 4, 5 and 6 years:',82,520,{s:13,c:P.muted});T(c,[2,3,4,5,6].map(p=>meets(S.c,p)).join(' + ')+' = '+total(S.c),82,556,{s:22,w:700});
+    PS.card(c,610,330,560,320);T(c,'Total meetings, every cycle you tried',632,370,{s:16,w:700});
+    for(let k=10;k<=18;k++){const x=632+(k-10)*58,tr=S.tried[k],h=tr?total(k)*5.6:0;if(tr){c.fillStyle=total(k)<=8?P.good:P.orange;c.fillRect(x,612-h,40,h);T(c,String(total(k)),x+20,604-h,{s:13,w:700,a:'center'});}
+      T(c,String(k),x+20,632,{s:14,w:k===S.c?700:500,a:'center',c:k===S.c?P.rjInk:P.fg});}
+    return;}
+  if(id==='rule'){const c1=S.lcmOK?13:12;PS.card(c,40,40,1130,250);T(c,'Cut each cycle into prime building blocks',62,78,{s:18,w:700});
+    T(c,'12 =',62,150,{s:26,w:700});blocks(c,12,140,112,56);T(c,'4 =',62,240,{s:26,w:700});blocks(c,4,140,202,56);
+    T(c,'13 =',620,150,{s:26,w:700});blocks(c,13,700,112,56);T(c,'4 =',620,240,{s:26,w:700});blocks(c,4,700,202,56);
+    PS.card(c,40,310,1130,330);T(c,'They meet when both cycles fit: the least common multiple (LCM)',62,348,{s:17,w:700});
+    T(c,'LCM(12, 4)',62,400,{s:22,w:700});blocks(c,12,62,416,52);T(c,'= 12 years',300,458,{s:24,w:700,c:P.rjInk});
+    T(c,'LCM(13, 4)',620,400,{s:22,w:700});if(S.lcmOK){blocks(c,52,620,416,52);T(c,'= 52 years',870,458,{s:24,w:700,c:P.good});}else T(c,'= ?',620,458,{s:24,w:700,c:P.muted});
+    PS.wrap(c,'12 already holds every block of 4, so they meet every 12 years. 13 shares no blocks with 4, so the LCM needs all of them: 13 × 4.',62,540,1080,{s:16,c:P.muted});return;}
+  if(id==='broods'){c.fillStyle=P.dark?'#1c2a38':'#cfe6f5';c.fillRect(0,0,1200,675);const x0=60,w=1080,y0=330,Y0=1800,Y1=2260,X=y=>x0+w*(y-Y0)/(Y1-Y0);
+    c.strokeStyle=P.fg;c.lineWidth=2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+w,y0);c.stroke();for(let y=1800;y<=2250;y+=50){T(c,String(y),X(y),y0+64,{s:12,a:'center',c:P.muted});}
+    for(let y=1803;y<=Y1;y+=13)PS.dot(c,X(y),y0-14,4,'#d9822b');for(let y=1803;y<=Y1;y+=17)PS.dot(c,X(y),y0+14,4,'#7a4a10');
+    T(c,'13-year brood',x0,y0-30,{s:13,w:700,c:P.orange});T(c,'17-year brood',x0,y0+40,{s:13,w:700,c:'#a06a2a'});
+    [[1803,'1803'],[2024,'2024'],[2245,S.broodOK?'2245':'?']].forEach(([y,l])=>{c.fillStyle='rgba(200,16,46,.15)';c.fillRect(X(y)-12,y0-90,24,180);cicada(c,X(y),y0-110,.5);T(c,l,X(y),y0+100,{s:20,w:700,a:'center',c:P.rjInk});});
+    PS.card(c,300,455,600,200);T(c,'LCM(13, 17) = 13 × 17 = 221',322,500,{s:24,w:700,math:true});T(c,'1803 + 221 = 2024',322,542,{s:20,math:true});T(c,'2024 + 221 = '+(S.broodOK?'2245':'?'),322,580,{s:20,math:true,c:S.broodOK?P.good:P.fg});
+    T(c,'Both are primes, so they share no blocks.',322,624,{s:15,c:P.muted});return;}
+  if(id==='again'){c.fillStyle=P.dark?'#1c2a38':'#cfe6f5';c.fillRect(0,0,1200,520);ground(c);cicada(c,300,300,2.6);
+    PS.card(c,620,40,550,440);T(c,'Ideas scientists are testing',642,78,{s:18,w:700});
+    [['Prime cycles dodge predators','A clean math story. But no predator with a steady 2-to-6-year boom has been clearly shown.'],['Prime cycles avoid mixing broods','Broods with cycles that rarely line up rarely mate with each other.'],['Ice-age cold slowed growth','Long, cold summers may have pushed cycles longer in the first place.']].forEach(([h,b],i)=>{const y=124+i*112;T(c,(i+1)+'. '+h,642,y,{s:16,w:700,c:P.rjInk});PS.wrap(c,b,662,y+26,488,{s:14});});
+    return;}
+  if(id==='who'){c.fillStyle=P.dark?'#14161b':'#f1f3f6';c.fillRect(0,0,1200,675);
+    PS.rr(c,80,80,300,520,40);c.fillStyle='#222';c.fill();PS.rr(c,96,110,268,460,20);c.fillStyle=P.dark?'#1d2733':'#dfeaf7';c.fill();c.beginPath();c.arc(230,180,24,Math.PI,0);c.strokeStyle='#345';c.lineWidth=8;c.stroke();PS.rr(c,198,180,64,48,8);c.fillStyle='#345';c.fill();PS.dot(c,230,200,6,'#dfeaf7');T(c,'Secure connection',230,250,{s:16,w:700,a:'center',c:'#123'});
+    T(c,'Your bank, your messages,',230,300,{s:14,a:'center',c:'#345'});T(c,'your school login',230,322,{s:14,a:'center',c:'#345'});
+    PS.card(c,440,60,730,260);T(c,'Easy one way',462,100,{s:18,w:700,c:P.good});T(c,'13 × 17 = '+(S.mulOK?'221':'?'),462,152,{s:30,w:700,math:true});
+    T(c,'Hard the other way',462,210,{s:18,w:700,c:P.rjInk});T(c,'391 = ? × ?',462,262,{s:30,w:700,math:true});if(S.facOK)T(c,'391 = 17 × 23',700,262,{s:30,w:700,math:true,c:P.good});
+    PS.card(c,440,340,730,300);T(c,'Primes you tried on 391',462,378,{s:16,w:700});
+    S.tries.forEach((d,i)=>{const x=462+(i%6)*116,y=420+Math.floor(i/6)*50,ok=391%d===0;T(c,'391 ÷ '+d,x,y,{s:15});T(c,ok?'= '+391/d+' ✓':'no',x,y+20,{s:13,w:700,c:ok?P.good:P.muted});});
+    PS.wrap(c,'Real locks use primes over 300 digits long. Multiplying them takes a computer a blink; splitting the product back apart would take longer than anyone could wait.',462,560,690,{s:14,c:P.muted});return;}
+  if(id==='story'){timeline(c,13,4,100,60,330,1080);}
+}
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Why 13 and 17 years, and not 12 or 15?',sub:'<p>Periodical cicadas in North America come out only every 13 or every 17 years, by the billions, then vanish underground again. Both numbers are <span class="term">prime</span>: nothing divides them but 1 and themselves.</p><p>Is that a coincidence? You will build timelines, find the rule, and decide.</p>',ok:true,room:'<b>In class:</b> list the prime numbers from 10 to 20.'};
+  case 'gut':return{cap:S.gut?'Hold that thought.':'Your gut: which cycle meets the predator least?',sub:S.gut?'Next, build the timeline and count.':'Pick one.',ctl:PS.picks('gut',[['12','Every 12 years'],['13','Every 13 years'],['14','Every 14 years'],['16','Every 16 years']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> vote before anyone counts.'};
+  case 'build':{const all=S.m.every(Boolean);return{cap:all?'13 and 17 dodge every predator cycle best.':'Build the timeline. Count the meetings.',
+    sub:PS.miss([['Set cicadas to 12 and predators to 4. Count the red meetings.',S.m[0]],['Now cicadas 13, predators 4.',S.m[1]],['Try every cicada cycle from 10 to 18. Which two meet the fewest predators overall?',S.m[2]]])+(all?`<p style="margin-top:10px">${S.gut==='13'?'Your gut was right. ':''}17 (5 meetings) and 13 (8) beat every other cycle. 12 meets a 4-year predator 8 times in a century, because 12 is a multiple of 4.</p>`:''),
+    ctl:PS.slider('cc','Cicadas come out every',10,18,1,S.c,S.c+' years')+PS.slider('pp','Predators boom every',2,6,1,S.p,S.p+' years'),ok:all,room:'<b>In class:</b> why does 12 meet so many predators?'};}
+  case 'rule':return{cap:S.lcmOK?(S.lcm2OK?'Primes share no blocks, so they meet least.':'52 years: four times as rare.'):'Why do they meet when they do?',
+    sub:S.lcmOK?(S.lcm2OK?'<p>Two cycles meet every <span class="term">least common multiple</span> (LCM). A prime shares no building blocks with smaller numbers, so its LCM is as big as it can be: the cycle times the predator’s cycle.</p>':`<p>Now a 17-year cicada and a 4-year predator.</p>${PS.ask('l2','LCM(17, 4) =','l2In','Check',80)}`):`<p>12 and 4 share blocks, so they meet every 12 years. 13 shares none with 4. When do they meet?</p>${PS.ask('l1','LCM(13, 4) =','l1In','Check',80)}`,
+    ok:S.lcm2OK,room:'<b>In class:</b> break 18 and 15 into blocks. When would those cycles meet?'};
+  case 'broods':return{cap:S.broodOK?'The 2024 double brood will not happen again until 2245.':'Test it: when do the two broods meet again?',
+    sub:S.broodOK?'<p>13 × 17 = 221 years between meetings. The rule predicted 2024 from 1803, and it did happen.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.smithsonianmag.com/smart-news/cicadas-are-coming-rare-dual-emergence-could-bring-one-trillion-of-the-bugs-this-year-180983635/" target="_blank" rel="noopener">Smithsonian: the 2024 dual emergence ↗</a></p>':`<p>These two broods met in 1803 and again in 2024. Find the next year they meet.</p>${PS.ask('br','Next meeting:','brIn','Check',90)}`,ok:S.broodOK,room:'<b>In class:</b> how old will you be in 2245?'};
+  case 'again':return{cap:S.again==='open'?'A math story that fits is not yet proof.':'Think again: is the prime idea proven?',
+    sub:S.again==='open'?'<p>The prime-predator idea explains the numbers neatly, and that makes it easy to believe. Scientists are still testing it against the other ideas. Notice the pattern, then ask what evidence would show it is the real cause.</p>':'<p>Read the three ideas in the picture. Which statement fits what scientists know?</p>',
+    ctl:PS.picks('again',[['proven','Proven: predators made them prime'],['open','A strong idea, still being tested'],['luck','Pure luck, nothing to explain']],S.again),ok:S.again==='open',room:'<b>In class:</b> what experiment or data could test the predator idea?'};
+  case 'who':return{cap:S.facOK?'Easy one way, hard the other.':'Who is doing this: everyone who keeps a secret online.',
+    sub:S.facOK?'<p>That one-way street is how encryption locks such as RSA work: a lock is built from two huge secret primes, and cracking it means splitting their product. Primes protect your bank card, your messages and your school login every day.</p>':(S.mulOK?`<p>Now go the other way. 391 is two primes multiplied. Find them: try dividing by primes (2, 3, 5, 7, 11, 13, 17…).</p>${PS.ask('fa','Try dividing 391 by:','faIn','Divide',70)}`:`<p>Multiplying primes is easy.</p>${PS.ask('mu','13 × 17 =','muIn','Check',80)}`),ok:S.facOK,next:'Tell the story',room:'<b>In class:</b> why does the product of two primes have only those two prime factors?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+function act(S,a,v){if(a==='gut')S.gut=v;else if(a==='again')S.again=v;}
+function input(S,el){if(el.id==='cc'||el.id==='pp'){if(el.id==='cc')S.c=+el.value;else S.p=+el.value;const vv=document.getElementById(el.id+'V');if(vv)vv.textContent=el.value+' years';
+  S.tried[S.c]=1;const was=S.m.join();if(S.c===12&&S.p===4)S.m[0]=true;if(S.m[0]&&S.c===13&&S.p===4)S.m[1]=true;if(S.m[1]&&[10,11,12,13,14,15,16,17,18].every(k=>S.tried[k]))S.m[2]=true;return S.m.join()!==was;}return false;}
+function submit(S,f,num){
+  if(f==='l1'){const n=num('l1In');if(n===52){S.lcmOK=true;return true;}PS.fb('l1In',n===17?'That is 13 + 4. Multiples of 13: 13, 26, 39, 52… which one is also a multiple of 4?':'List multiples of 13 until one divides by 4.');return false;}
+  if(f==='l2'){const n=num('l2In');if(n===68){S.lcm2OK=true;return true;}PS.fb('l2In','17 is prime and shares no blocks with 4, so multiply them.');return false;}
+  if(f==='br'){const n=num('brIn');if(n===2245){S.broodOK=true;return true;}PS.fb('brIn',n===2054?'2024 + 30 adds the cycles. They meet every 13 × 17 years.':n===2221?'Add 221 to 2024, not to 2000.':'They meet every 13 × 17 = 221 years. Add that to 2024.');return false;}
+  if(f==='mu'){const n=num('muIn');if(n===221){S.mulOK=true;return true;}PS.fb('muIn','13 × 17: try 13 × 10 + 13 × 7.');return false;}
+  if(f==='fa'){const n=num('faIn');if(!(n>1)||n!==Math.round(n)){PS.fb('faIn','Type a whole number, like 7.');return false;}if(S.tries.indexOf(n)<0)S.tries.push(n);if(391%n===0&&n!==391){S.facOK=true;return true;}
+    PS.fb('faIn',factors(n).length>1?`${n} is not prime: its blocks are ${factors(n).join(' × ')}. Try primes only.`:`391 ÷ ${n} = ${(391/n).toFixed(2)}, not whole. Try the next prime.`);return false;}}
+
+PS.run({id:'cicadas',title:'Why do some cicadas come out every 17 years?',short:'Prime cicadas',minutes:12,
+  eyebrow:'Primes, factors and least common multiples · Algebra 1 · Number sense',pic:'Cicadas in a tree, a 100-year timeline where cicada years and predator booms meet, prime building blocks, the 1803, 2024 and 2245 double broods, and a lock built from primes.',
+  chapters:['Notice','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,act,input,submit,
+  help:[{ask:'Nothing to do yet. Read about 2024, then press Next.',another:'13 and 17 are prime numbers: only 1 and the number itself divide them evenly.'},
+   {ask:'Pick the cycle you think meets the 4-year predator the fewest times.',another:'A predator every 4 years is around in years 4, 8, 12, 16… Which cicada years land on those?'},
+   {ask:'Set the two sliders as the checklist says, then try every cicada cycle from 10 to 18.',another:'Red bars are meetings. Watch the green and orange bars at the bottom right fill in as you try each cycle.'},
+   {ask:'Type the LCM of 13 and 4, then of 17 and 4.',another:'The LCM is the first year both cycles land on. Count by 13s: 13, 26, 39, 52. Which one is a multiple of 4?'},
+   {ask:'Type the next year the two broods meet.',another:'They meet every 13 × 17 = 221 years. Add 221 to 2024.'},
+   {ask:'Pick the statement that fits what scientists know.',another:'Read the three ideas in the picture. Is there one clear winner yet?'},
+   {ask:'Type 13 × 17, then try dividing 391 by primes until one works.',another:'Try 2, 3, 5, 7, 11, 13, then 17. The one that divides with no remainder is a factor.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the timeline, the LCM, why primes meet least, and what is still not proven.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{cicada(c,600,330,5);},html:S=>`I guessed every ${PS.num('s_guess')} years would meet the predator least. Over 100 years, ${PS.num('s_best')} and 13 met predators the fewest times.`},
+    {name:'The timeline',draw:c=>{timeline(c,12,4,100,60,330,1080);},html:S=>`12-year cicadas meet a 4-year predator every ${PS.num('s_12')} years, because ${PS.txt('s_why12','why so often?')}`},
+    {name:'The rule',draw:c=>{blocks(c,13,420,260,120);blocks(c,4,640,260,120);},html:S=>`Cycles meet every ${PS.sel('s_rule',['least common multiple','greatest common factor','sum of the two cycles'])}. A prime shares no ${PS.txt('s_blocks','what?')}`},
+    {name:'Think again',draw:c=>{PS.text(c,'?',600,420,{s:260,w:700,a:'center',fixed:true,c:'#c8102e'});},html:S=>`The prime-predator idea is ${PS.sel('s_proof',['proven','a strong idea still being tested','definitely wrong'])}, because ${PS.txt('s_proofwhy','why?')}`}],
+    last:S=>`Primes also protect ${PS.txt('s_use','what in your life?')}`,
+    prefill:S=>{if(S.gut&&!S.ST.s_guess)S.ST.s_guess=S.gut;},
+    right:{s_best:v=>+v===17,s_12:v=>+v===12,s_rule:v=>v==='least common multiple',s_proof:v=>v==='a strong idea still being tested'},
+    text:(S,g)=>[`1. I guessed every ${g('s_guess')} years would meet the predator least. Over 100 years, ${g('s_best')} and 13 met predators the fewest times.`,`2. 12-year cicadas meet a 4-year predator every ${g('s_12')} years, because ${g('s_why12')}`,
+      `3. Cycles meet every ${g('s_rule')}. A prime shares no ${g('s_blocks')}`,`4. The prime-predator idea is ${g('s_proof')}, because ${g('s_proofwhy')}`,`Primes also protect ${g('s_use')}`]},
+  test:[
+   {q:'A 15-year cycle and a 6-year cycle. How often do they meet?',answer:30,tol:0,unit:'years',hint:v=>v===90?'90 works, but is there an earlier year? Count by 15s: 15, 30…':'Count by 15s until you reach a multiple of 6.',step:4,stepName:'least common multiple',why:'15 = 3 × 5 and 6 = 2 × 3 share a 3, so the LCM is 2 × 3 × 5 = 30.'},
+   {q:'Which cicada cycle would meet a 2-year and a 3-year predator least often?',choices:['11 years','12 years','10 years','18 years'],answer:0,hint:'Which one is prime?',step:3,stepName:'build the timeline',why:'11 shares no factor with 2 or 3, so it meets them only every 22 and 33 years.'},
+   {q:'Two broods with 13- and 17-year cycles met in 2024. Name the year they last met before that.',answer:1803,tol:0,unit:'',hint:'Subtract 13 × 17 = 221.',step:5,stepName:'the two broods',why:'2024 − 221 = 1803.'},
+   {q:'What is LCM(17, 5)?',answer:85,tol:0,unit:'',hint:'Both are prime.',step:4,stepName:'least common multiple',why:'No shared factors, so 17 × 5 = 85.'},
+   {q:'Which is the honest way to describe the prime-predator idea?',choices:['A strong hypothesis that scientists are still testing','A proven fact','A myth with no math behind it','Only true for 13-year cicadas'],answer:0,hint:'Think about what is still missing: a predator with a steady boom cycle.',step:6,stepName:'think again',why:'It fits the numbers, but the cause has not been shown directly.'},
+   {q:'Why do encryption locks use the product of two big primes?',choices:['Multiplying is fast, but splitting the product back into the primes is extremely slow','Primes are easier to type','Prime numbers are always even','Big primes are easy to guess'],answer:0,hint:'Think of 13 × 17 versus finding the factors of 391.',step:7,stepName:'primes in your phone',why:'A one-way street: easy to multiply, impractically hard to factor when the primes have hundreds of digits.'}],
+  teach:`<h4>One idea, shown</h4><p>Two repeating cycles meet every least common multiple. A prime shares no factors with smaller numbers, so a prime cycle meets other cycles as rarely as possible. Students build a 100-year timeline, break numbers into prime blocks, predict the 13/17-year brood meetings (1803, 2024, 2245), weigh the evidence, and meet primes in encryption.</p>
+   <h4>Notes</h4><ul><li>Broods XIII (17-year) and XIX (13-year) emerged together in 2024 for the first time since 1803, overlapping in central Illinois.</li><li>The prime-predator explanation is one hypothesis among several (hybrid avoidance, ice-age cooling). The page treats it as open.</li><li>Predator cycles in the timeline are a model for the math, not data on real predators.</li></ul>`});
+})();
+</script>
+</body>
+</html>

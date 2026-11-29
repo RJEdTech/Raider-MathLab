@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why are honeycombs hexagons? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202611291">
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202611291"></script>
+<script>
+(function(){
+'use strict';
+const {clamp,lerp,esc,easeOut}=PS.u,T=PS.text,P=PS.P;
+const R3=Math.sqrt(3);
+const SH={3:{name:'Triangles',col:'#d9822b'},4:{name:'Squares',col:'#1b6fc4'},5:{name:'Pentagons',col:'#6d4bd1'},6:{name:'Hexagons',col:'#c9a227'},8:{name:'Octagons',col:'#2e8b57'}};
+const inner=n=>180*(n-2)/n;
+const perim1=n=>Math.sqrt(4*n*Math.tan(Math.PI/n));          /* perimeter of a regular n-gon with area 1 */
+const WALL={3:perim1(3)/2,4:2,6:perim1(6)/2};                  /* each wall is shared by two cells */
+const S={gut:null,shape:3,copies:0,addT:1,fits:{},tried:{},wallOK:false,n:4,seenN:{},warm:0,warmed:false,who:null,ring2:false,jw:0};
+function reset(s){Object.assign(s,{gut:null,shape:3,copies:0,addT:1,fits:{},tried:{},wallOK:false,n:4,seenN:{},warm:0,warmed:false,who:null,ring2:false,jw:0});}
+
+/* ---------- drawing ---------- */
+function poly(c,pts){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();}
+function hexPts(cx,cy,r,rot){const o=[];for(let j=0;j<6;j++){const a=(rot||0)+Math.PI/6+j*Math.PI/3;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return o;}   /* pointy-top */
+/* a cell that is a circle at m=0 and a hexagon at m=1 */
+function morphCell(c,cx,cy,r,m){const ap=r*R3/2,pts=[];for(let i=0;i<72;i++){const th=i/72*Math.PI*2,e=((th-Math.PI/6)%(Math.PI/3)+Math.PI/3)%(Math.PI/3)-Math.PI/6,rh=ap/Math.cos(e);pts.push([cx+lerp(ap,rh,m)*Math.cos(th),cy+lerp(ap,rh,m)*Math.sin(th)]);}poly(c,pts);}
+function comb(c,ox,oy,r,cols,rows,o){o=o||{};const dx=r*R3,dy=r*1.5,R=PS.u.rnd(7);
+  if(!o.noBg){c.fillStyle='#e2a93a';c.fillRect(0,0,1200,675);}
+  for(let j=-1;j<=rows;j++)for(let i=-1;i<=cols;i++){const cx=ox+i*dx+(j&1?dx/2:0),cy=oy+j*dy,cap=R()<(o.capped||.28),full=R()<.7;
+    const inset=r*(o.wall||.12);morphCell(c,cx,cy,r-inset,o.m==null?1:o.m);
+    if(cap){const g=c.createRadialGradient(cx-r*.2,cy-r*.3,r*.1,cx,cy,r);g.addColorStop(0,'#fbe6b0');g.addColorStop(1,'#e5b85c');c.fillStyle=g;}
+    else{const g=c.createRadialGradient(cx+r*.15,cy+r*.2,r*.05,cx,cy,r);g.addColorStop(0,full?'#f3a51f':'#b9761c');g.addColorStop(.7,full?'#b86a07':'#7a4a10');g.addColorStop(1,'#6b3d05');c.fillStyle=g;}
+    c.fill();c.strokeStyle='rgba(120,70,0,.5)';c.lineWidth=1.2;c.stroke();
+    if(!cap&&full){c.beginPath();c.ellipse(cx-r*.28,cy-r*.32,r*.22,r*.1,-.5,0,Math.PI*2);c.fillStyle='rgba(255,245,210,.55)';c.fill();}}}
+function ngon(n,V,L,k,ang0){const ia=inner(n)*Math.PI/180,R=L/(2*Math.sin(Math.PI/n)),mid=ang0+k*ia+ia/2,C=[V[0]+R*Math.cos(mid),V[1]+R*Math.sin(mid)],pts=[];
+  for(let j=0;j<n;j++){const a=mid+Math.PI+2*Math.PI*j/n;pts.push([C[0]+R*Math.cos(a),C[1]+R*Math.sin(a)]);}return{pts,C};}
+
+/* ---------- the steps ---------- */
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'tile',ch:1},{id:'wall',ch:2},{id:'rule',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){comb(c,40,30,46,13,10);
+    const x=700,y=id==='look'?330:60;PS.card(c,x,y,450,id==='look'?280:220,{fill:P.card});
+    if(id==='look'){T(c,'Wax is expensive for bees',x+22,y+40,{s:20,w:700});PS.wrap(c,'To make 1 pound of wax, bees eat about 6 to 9 pounds of honey (estimates vary). So every bit of wall costs them food.',x+22,y+74,406,{s:16});
+      PS.wrap(c,'Every cell holds the same amount, and every cell has six sides.',x+22,y+200,406,{s:16,w:700,c:P.rjInk});}
+    else{T(c,'Same honey in every cell.',x+22,y+40,{s:20,w:700});T(c,'Which shape needs the least wall?',x+22,y+74,{s:17});
+      [[3,'Triangles'],[4,'Squares'],[6,'Hexagons'],[0,'Circles']].forEach(([n,l],i)=>{const cx=x+64+i*104,cy=y+150;c.fillStyle=n?SH[n].col:'#888';c.globalAlpha=.85;
+        if(n===0){PS.dot(c,cx,cy,30,'#888');}else{const r=n===3?38:n===4?36:33,pts=[];for(let j=0;j<n;j++){const a=-Math.PI/2+j*2*Math.PI/n+(n===4?Math.PI/4:0);pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)+(n===3?6:0)]);}poly(c,pts);c.fill();}
+        c.globalAlpha=1;T(c,l,cx,cy+58,{s:13,a:'center',w:S.gut==String(n)?700:500,c:S.gut==String(n)?P.rjInk:P.fg});});}
+    return;}
+  if(id==='tile'){const n=S.shape,V=[380,330],L=n<=4?150:n===6?115:95,ia=inner(n),tot=ia*S.copies;
+    c.fillStyle=P.paper;c.fillRect(0,0,1200,675);
+    for(let k=0;k<S.copies;k++){const isNew=k===S.copies-1&&S.addT<1,{pts}=ngon(n,V,L,k,-Math.PI/2);const over=(k+1)*ia>360.01;
+      c.save();if(isNew){c.translate(V[0],V[1]);const s=lerp(.3,1,easeOut(S.addT));c.scale(s,s);c.translate(-V[0],-V[1]);}
+      poly(c,pts);c.globalAlpha=over?.55:.9;c.fillStyle=over?'#c8102e':PS.shade(SH[n].col,P.dark?.9:1.15);c.fill();c.globalAlpha=1;c.lineWidth=3;c.strokeStyle=P.fg;c.stroke();
+      const a=-Math.PI/2+k*ia*Math.PI/180;c.beginPath();c.arc(V[0],V[1],32,a,a+ia*Math.PI/180);c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.restore();}
+    if(S.copies&&tot<359.99){const a0=-Math.PI/2+tot*Math.PI/180;c.beginPath();c.moveTo(V[0],V[1]);c.arc(V[0],V[1],L*.9,a0,-Math.PI/2+Math.PI*2);c.closePath();c.setLineDash([8,6]);c.strokeStyle=P.rj;c.lineWidth=2.5;c.stroke();c.setLineDash([]);
+      const am=(a0-Math.PI/2+Math.PI*2)/2;T(c,'gap: '+(360-tot).toFixed(0)+'°',V[0]+L*.55*Math.cos(am),V[1]+L*.55*Math.sin(am),{s:18,w:700,a:'center',c:P.rjInk,halo:true});}
+    PS.dot(c,V[0],V[1],7,P.fg);
+    PS.card(c,770,40,400,250);T(c,SH[n].name,792,80,{s:22,w:700,c:PS.shade(SH[n].col,P.dark?1.3:.85)});T(c,'Each corner: '+ia.toFixed(0)+'°',792,118,{s:18});
+    T(c,'Copies around the point: '+S.copies,792,154,{s:18});T(c,S.copies+' × '+ia.toFixed(0)+'° = '+tot.toFixed(0)+'°',792,196,{s:26,w:700,math:true,c:Math.abs(tot-360)<.01?P.good:tot>360?P.rjInk:P.fg});
+    T(c,Math.abs(tot-360)<.01?'Fits with no gap.':tot>360?'Overlap: too much.':'A full turn is 360°.',792,236,{s:16,w:700,c:Math.abs(tot-360)<.01?P.good:tot>360?P.rjInk:P.muted});
+    PS.card(c,770,310,400,200);T(c,'Shapes that fit around a point',792,344,{s:15,w:700});[3,4,5,6,8].forEach((m,i)=>{const y=378+i*26,f=S.fits[m],tr=S.tried[m];T(c,SH[m].name,792,y,{s:15});T(c,f?'fits ✓':tr?'no fit':'?',1010,y,{s:15,w:700,c:f?P.good:tr?P.rjInk:P.muted});});
+    return;}
+  if(id==='wall'){const u=78;T(c,'Every cell holds 1 cm² of honey',40,52,{s:20,w:700});
+    // triangles
+    const s3=Math.sqrt(4/R3)*u,h3=s3*R3/2;for(let r=0;r<2;r++)for(let i=0;i<5;i++){const x=50+i*s3/2+r*0,y=90+r*h3,up=(i+r)%2===0;const pts=up?[[x,y+h3],[x+s3/2,y],[x+s3,y+h3]]:[[x,y],[x+s3,y],[x+s3/2,y+h3]];poly(c,pts);c.fillStyle=PS.shade(SH[3].col,1.35);c.fill();c.strokeStyle='#6f3a08';c.lineWidth=3;c.stroke();}
+    // squares
+    for(let r=0;r<3;r++)for(let i=0;i<3;i++){c.fillStyle=PS.shade(SH[4].col,1.6);c.fillRect(440+i*u,90+r*u,u,u);c.strokeStyle='#0d3a73';c.lineWidth=3;c.strokeRect(440+i*u,90+r*u,u,u);}
+    // hexagons
+    const s6=Math.sqrt(2/(3*R3))*u;for(let r=0;r<3;r++)for(let i=0;i<3;i++){const cx=790+i*s6*R3+(r&1?s6*R3/2:0),cy=110+r*s6*1.5;poly(c,hexPts(cx,cy,s6));c.fillStyle=PS.shade(SH[6].col,1.3);c.fill();c.strokeStyle='#6b5208';c.lineWidth=3;c.stroke();}
+    T(c,'Triangles',140,350,{s:16,w:700,a:'center'});T(c,'Squares',557,350,{s:16,w:700,a:'center'});T(c,'Hexagons',870,350,{s:16,w:700,a:'center'});
+    T(c,'side 1 cm',557,372,{s:13,a:'center',c:P.muted});T(c,'side 1.52 cm',140,372,{s:13,a:'center',c:P.muted});T(c,'side 0.62 cm',870,372,{s:13,a:'center',c:P.muted});
+    PS.card(c,40,400,1120,240);T(c,'Wall per cell (each wall is shared by 2 cells)',62,436,{s:16,w:700});
+    [[3,'Triangles'],[4,'Squares'],[6,'Hexagons']].forEach(([n,l],i)=>{const y=480+i*52,w=WALL[n]/2.4*720,show=S.wallOK||n!==4&&false;const v=n===4?(S.wallOK?'2.00 cm':'? cm'):S.wallOK?WALL[n].toFixed(2)+' cm':'? cm';
+      T(c,l,62,y+8,{s:16});PS.rr(c,190,y-14,S.wallOK||n===4&&false?w:30,28,6);c.fillStyle=S.wallOK?SH[n].col:P.grid;c.fill();T(c,v,S.wallOK?200+w:240,y+8,{s:18,w:700});});
+    if(S.wallOK)T(c,'Hexagons: 7% less wax than squares, 18% less than triangles.',62,628,{s:16,w:700,c:P.good});return;}
+  if(id==='rule'){const n=S.n,cx=300,cy=330,u=170,circ=n>=13;
+    if(circ){c.beginPath();c.arc(cx,cy,u/Math.sqrt(Math.PI),0,Math.PI*2);}else{const R=Math.sqrt(2/(n*Math.sin(2*Math.PI/n)))*u,pts=[];for(let j=0;j<n;j++){const a=-Math.PI/2+j*2*Math.PI/n;pts.push([cx+R*Math.cos(a),cy+R*Math.sin(a)]);}poly(c,pts);}
+    c.fillStyle=PS.shade('#c9a227',P.dark?.85:1.3);c.fill();c.lineWidth=5;c.strokeStyle=P.rj;c.stroke();
+    T(c,circ?'circle':n+' sides',cx,cy+8,{s:22,w:700,a:'center',c:'#2a1a0c'});T(c,'Area: 1 cm² (always)',cx,600,{s:16,a:'center',c:P.muted});
+    PS.card(c,600,40,570,600);const gx=660,gy=520,gw=480,gh=380,pmin=3.4,pmax=4.7;T(c,'Wall around one cell (cm)',622,74,{s:16,w:700});
+    c.strokeStyle=P.grid;c.lineWidth=1;for(let p=3.5;p<=4.6;p+=.25){const Y=gy-gh*(p-pmin)/(pmax-pmin);c.beginPath();c.moveTo(gx,Y);c.lineTo(gx+gw,Y);c.stroke();T(c,p.toFixed(2),gx-8,Y+4,{s:12,a:'right',c:P.muted});}
+    const Yc=gy-gh*(2*Math.sqrt(Math.PI)-pmin)/(pmax-pmin);c.setLineDash([6,5]);c.strokeStyle=P.fg;c.beginPath();c.moveTo(gx,Yc);c.lineTo(gx+gw,Yc);c.stroke();c.setLineDash([]);T(c,'circle: 3.54',gx+gw,Yc-8,{s:13,a:'right',w:700});
+    for(let m=3;m<=12;m++){const X=gx+gw*(m-3)/10,Y=gy-gh*(perim1(m)-pmin)/(pmax-pmin),tiles=m===3||m===4||m===6,seen=S.seenN[m]||m===n;
+      if(seen){PS.dot(c,X,Y,m===n?10:7,tiles?P.good:P.ghost,m===n?P.fg:null,2);if(m===n||tiles)T(c,perim1(m).toFixed(2),X+12,Y-8,{s:13,w:700});}
+      T(c,String(m),X,gy+22,{s:13,a:'center',c:tiles?P.good:P.muted,w:tiles?700:500});if(tiles)T(c,'tiles',X,gy+40,{s:11,a:'center',c:P.good});}
+    T(c,'number of sides',gx+gw/2,gy+66,{s:13,a:'center',c:P.muted});T(c,'Green: the shape can tile a floor with no gaps.',622,616,{s:14,c:P.muted});return;}
+  if(id==='again'){const m=S.warm;comb(c,60,70,58,9,7,{m,capped:0,wall:lerp(.2,.12,m)});
+    PS.card(c,760,330,410,300);T(c,m<.05?'Fresh cells: round':m<.95?'Warm wax is flowing…':'Rounded hexagons',782,370,{s:20,w:700});
+    PS.wrap(c,'In 2013, engineers photographed new comb before the bees finished. The new cells were round. Wax warmed by worker bees (about 45 °C) flows, and where three cells meet it pulls flat into hexagon walls.',782,404,370,{s:15});return;}
+  if(id==='who'){c.fillStyle=P.dark?'#0d1020':'#101632';c.fillRect(0,0,1200,675);const R=c,stars=PS.u.rnd(3);for(let i=0;i<120;i++){PS.dot(c,stars()*1200,stars()*675,stars()*1.6+.3,'rgba(255,255,255,.7)');}
+    const cx=380,cy=340,s=62,dx=s*R3,ring=[];for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++){const k=Math.max(Math.abs(q),Math.abs(r),Math.abs(-q-r));if(k===0||k>2)continue;ring.push({q,r,k});}
+    ring.forEach((h,i)=>{const x=cx+dx*(h.q+h.r/2),y=cy+s*1.5*h.r,show=h.k===1||S.ring2||S.jw>i/ring.length;if(!show)return;
+      poly(c,hexPts(x,y,s-3));const g=c.createLinearGradient(x-s,y-s,x+s,y+s);g.addColorStop(0,'#f7dc7a');g.addColorStop(.5,'#c9962a');g.addColorStop(1,'#f0c95a');c.fillStyle=g;c.fill();c.strokeStyle='#5a4210';c.lineWidth=2;c.stroke();});
+    if(!S.ring2){for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++){const k=Math.max(Math.abs(q),Math.abs(r),Math.abs(-q-r));if(k!==2)continue;const x=cx+dx*(q+r/2),y=cy+s*1.5*r;poly(c,hexPts(x,y,s-3));c.setLineDash([6,5]);c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2;c.stroke();c.setLineDash([]);}}
+    poly(c,hexPts(cx,cy,s-3));c.fillStyle='#000';c.fill();T(c,'opening',cx,cy+5,{s:12,a:'center',c:'#aaa'});
+    PS.card(c,770,60,400,300);T(c,'James Webb Space Telescope',792,98,{s:19,w:700});
+    PS.wrap(c,'Its main mirror is 6.5 m wide, too big for any rocket, so it is built from 18 gold-coated hexagons that folded up for launch and unfolded in space. Hexagons fit with no gaps and add up to a shape close to a circle.',792,130,360,{s:15});
+    T(c,'Ring 1: 6   Ring 2: '+(S.ring2?'12':'?')+'   Total: '+(S.ring2?'18':'?'),792,330,{s:17,w:700,c:S.ring2?P.good:P.fg});return;}
+  if(id==='story'){comb(c,40,40,48,13,9);}
+}
+
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Why does every honeycomb cell have six sides?',sub:'<p>Open any beehive anywhere in the world and the cells are hexagons. Not squares, not triangles, not circles.</p><p>In this story you will try to tile a floor yourself, measure how much wall each shape needs, and find out who really makes the hexagons.</p>',ok:true,room:'<b>In class:</b> where else have you seen hexagons? (Soccer balls, floor tiles, bolts, snowflakes…)'};
+  case 'gut':return{cap:S.gut==null?'Your gut: which shape needs the least wall?':'Keep your guess. You will measure it.',sub:S.gut==null?'Every cell has to hold the same amount of honey, and the cells have to fill the comb with no gaps.':`You picked <b>${{3:'triangles',4:'squares',6:'hexagons',0:'circles'}[S.gut]}</b>. ${S.gut==='0'?'Circles do have the shortest edge, but watch what happens when you pack them.':''}`,
+    ctl:PS.picks('gut',[[3,'Triangles'],[4,'Squares'],[6,'Hexagons'],[0,'Circles']],S.gut),ok:S.gut!=null,next:'Build it',room:'<b>In class:</b> take a vote before anyone measures.'};
+  case 'tile':{const found=Object.keys(S.fits).length;return{cap:found>=3?'Only triangles, squares and hexagons fit.':'Build a floor: fit copies around one corner.',
+    sub:found>=3?'<p>A shape tiles when its corner angle goes into 360° a whole number of times: 6 × 60°, 4 × 90°, 3 × 120°. A pentagon’s 108° does not (3 leave a gap, 4 overlap). Circles never fit: they always leave gaps.</p>':`<p>Pick a shape, then press Add a copy until the copies go all the way around the point. Find every shape that fits with no gap. <b>${found} of 3 found.</b></p>`,
+    ctl:PS.picks('shape',[[3,'Triangles'],[4,'Squares'],[5,'Pentagons'],[6,'Hexagons'],[8,'Octagons']],S.shape,S.fits)+`<button class="btn primary" data-act="add" ${S.copies>=7?'disabled':''}>Add a copy</button><button class="btn sm" data-act="clear" ${S.copies?'':'disabled'}>Clear</button>`,
+    ok:found>=3,room:'<b>In class:</b> why can’t you tile a bathroom floor with regular pentagons?'};}
+  case 'wall':return{cap:S.wallOK?'Hexagons use the least wall.':'Measure the wall. Start with squares.',
+    sub:S.wallOK?`<p>Each wall is shared by two cells, so a cell “owns” half its edge. Squares: 4 ÷ 2 = 2 cm. Triangles: about 2.28 cm. Hexagons: about 1.86 cm.${S.gut==='6'?' Your gut was right.':''}</p>`:`<p>A square with 1 cm² of honey has sides of 1 cm. Each of its walls is shared with the cell next door. How many cm of wall does one square cell own?</p>${PS.ask('wl','Wall per square cell (cm):','wlIn','Check',80)}`,
+    ok:S.wallOK,room:'<b>In class:</b> why do we divide by 2?'};
+  case 'rule':{const ok=S.seenN[6]&&S.seenN[8]&&S.seenN[13];return{cap:ok?'More sides, less wall. Six is the most that tiles.':'Add sides and watch the wall shrink.',
+    sub:PS.miss([['Set 6 sides.',!!S.seenN[6]],['Try 8 sides. Less wall, but can you tile with it?',!!S.seenN[8]],['Slide all the way to the circle.',!!S.seenN[13]]])+(ok?'<p style="margin-top:10px">The closer to a circle, the less edge for the same area. Hexagons are the roundest shape that still fills a flat surface with no gaps. In 1999 the mathematician Thomas Hales proved it: no way of splitting a flat surface into equal areas uses less wall.</p>':''),
+    ctl:PS.slider('ns','Number of sides',3,13,1,S.n,S.n>=13?'circle':S.n),ok,room:'<b>In class:</b> why doesn’t the bee use the circle, the shortest edge of all?'};}
+  case 'again':return{cap:S.who==='physics'?'The wax does the math.':'Think again: do bees know geometry?',
+    sub:S.who==='physics'?'<p>Warm wax pulls itself into the shape with the least wall, the same way soap bubbles in a single layer meet in hexagons. The bees still do the hard work: they build the cells and warm the wax. The math is the reason the shape wins, even when no one is calculating.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.nature.com/articles/nature.2013.13398" target="_blank" rel="noopener">Nature News: how honeycombs build themselves ↗</a></p>':(S.warmed?'<p>So who made the hexagons?</p>':'<p>Press Warm the wax and watch new round cells.</p>'),
+    ctl:(S.warmed?PS.picks('who',[['bees','The bees calculated it'],['physics','Soft wax pulling into the least wall'],['luck','Luck']],S.who):'')+`<button class="btn ${S.warmed?'sm':'primary'}" data-act="warm">${S.warmed?'Watch again':'Warm the wax'}</button>`,ok:S.who==='physics',room:'<b>In class:</b> blow a layer of bubbles between two plates. What shape are the walls?'};
+  case 'who':return{cap:S.ring2?'18 hexagons, one big mirror.':'Who is doing this: a telescope in space.',
+    sub:S.ring2?'<p>Ring after ring, hexagons make a big mirror out of pieces small enough to fold. Hexagons also hold up airplane floors and racing cars as light “honeycomb” panels. And graphene, a sheet of carbon one atom thick in a hexagon net, won the 2010 Nobel Prize in Physics.</p><p class="deeper"><b>Go deeper:</b> <a href="https://science.nasa.gov/mission/webb/webbs-mirrors/" target="_blank" rel="noopener">NASA: Webb’s mirrors ↗</a> · <a href="https://www.nobelprize.org/prizes/physics/2010/summary/" target="_blank" rel="noopener">The 2010 Nobel Prize in Physics ↗</a></p>':`<p>The first ring around the opening has 6 hexagons. How many fit in the second ring?</p>${PS.ask('r2','Second ring:','r2In','Place them',70)}`,
+    ok:S.ring2,next:'Tell the story',room:'<b>In class:</b> how many would a third ring hold?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+function enter(S,id){if(id==='again'&&!S.warmed)S.warm=0;if(id==='tile')S.addT=1;}
+function act(S,a,v){
+  if(a==='gut')S.gut=v;
+  else if(a==='shape'){S.shape=+v;S.copies=0;}
+  else if(a==='add'){S.copies++;S.addT=0;PS.anim(500,t=>{S.addT=t;});const n=S.shape,tot=inner(n)*S.copies;if(Math.abs(tot-360)<.01)S.fits[n]=1;if(tot>360.01)S.tried[n]=1;}
+  else if(a==='clear')S.copies=0;
+  else if(a==='warm'){S.warm=0;PS.anim(3200,t=>{S.warm=t;}).then(()=>{S.warmed=true;PS.ui();});}
+  else if(a==='who')S.who=v;}
+function input(S,el){if(el.id==='ns'){S.n=+el.value;S.seenN[S.n]=1;const vv=document.getElementById('nsV');if(vv)vv.textContent=S.n>=13?'circle':S.n;
+  if(S.seenN[6]&&S.seenN[8]&&S.seenN[13]&&!input.done){input.done=1;return true;}if(S.n===6||S.n===8||S.n===13)return true;}return false;}
+function submit(S,f,num){
+  if(f==='wl'){const n=num('wlIn');if(n===2){S.wallOK=true;return true;}PS.fb('wlIn',n===4?'4 cm goes all the way around, but each wall is shared with a neighbor. Half of it belongs to this cell.':'Perimeter 4 × 1 cm, then split each wall with the neighbor.');return false;}
+  if(f==='r2'){const n=num('r2In');if(n===12){S.ring2=true;S.jw=0;PS.anim(1500,t=>{S.jw=t;});return true;}PS.fb('r2In','Count the dashed hexagons, or notice: 6 on the corners and 6 between them.');return false;}}
+
+PS.run({id:'honeycomb',title:'Why are honeycombs hexagons?',short:'Honeycomb hexagons',minutes:13,
+  eyebrow:'Polygons, angles and perimeter · Geometry',pic:'A honeycomb, then shapes you fit around one corner, cells of equal honey compared by wall length, round cells that warm into hexagons, and the hexagon mirror of the Webb telescope.',
+  chapters:['Notice','Build it','Measure it','Find the rule','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,enter,act,input,submit,
+  help:[{ask:'Nothing to do yet. Look at the comb, then press Next.',another:'Every cell is the same size and has six sides. Wax costs the bees food, so less wall means less food used.'},
+   {ask:'Pick the shape you think needs the least wall.',another:'Picture the same amount of honey in each shape. Which one wraps it with the shortest edge, while still fitting next to its neighbors?'},
+   {ask:'Pick a shape and press Add a copy until the copies go around the point. Find all three shapes that fit.',another:'Each copy adds its corner angle. You need exactly 360°, a full turn. Try triangles (60°), squares (90°) and hexagons (120°).'},
+   {ask:'Type how many cm of wall one square cell owns.',another:'Around a 1 cm square is 4 cm of wall. Each wall is shared with the next cell, so this cell owns half of it.'},
+   {ask:'Drag the slider to 6 sides, then 8 sides, then all the way to the circle.',another:'Every shape here holds the same 1 cm² of honey. Watch only the red edge and the dot on the graph.'},
+   {ask:'Press Warm the wax, then pick who made the hexagons.',another:'Watch the round cells. Nothing measures them: the warm wax flows until the walls are as short as they can be.'},
+   {ask:'Type how many hexagons fit in the second ring.',another:'Count the dashed outlines around the first ring. There is one at each of the 6 corners and one along each of the 6 sides.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: which shapes tile, which uses the least wall, and how the wax gets there.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{comb(c,40,40,70,9,6);},html:S=>`I guessed ${PS.sel('s_guess',['triangles','squares','hexagons','circles'])} would use the least wall. The answer is ${PS.sel('s_real',['triangles','squares','hexagons','circles'])}.`},
+    {name:'Tiling',draw:c=>{for(let k=0;k<3;k++){const{pts}=ngon(6,[600,340],230,k,-Math.PI/2);poly(c,pts);c.fillStyle='#e0bd4a';c.fill();c.lineWidth=8;c.strokeStyle='#5a4210';c.stroke();}},html:S=>`Hexagons fit around a corner because 3 × ${PS.num('s_ang')}° = 360°. Pentagons don’t, because ${PS.txt('s_pent','what goes wrong?')}`},
+    {name:'The wall',draw:c=>{[[3,'2.28'],[4,'2.00'],[6,'1.86']].forEach(([n,v],i)=>{PS.rr(c,120,140+i*150,v*300,90,14);c.fillStyle=SH[n].col;c.fill();PS.text(c,v,140+v*300,205+i*150,{s:56,w:700,fixed:true});});},html:S=>`A square cell owns ${PS.num('s_sq')} cm of wall and a hexagon about ${PS.num('s_hex')} cm, because ${PS.txt('s_round','why do more sides help?')}`},
+    {name:'Think again',draw:c=>{comb(c,60,60,80,8,5,{m:.45,capped:0});},html:S=>`The bees don’t measure. The hexagons come from ${PS.txt('s_wax','what makes the shape?')}`}],
+    last:S=>`Hexagons are used today in ${PS.txt('s_use','a telescope, a material, a panel…')}`,
+    prefill:S=>{if(S.gut!=null&&!S.ST.s_guess)S.ST.s_guess={3:'triangles',4:'squares',6:'hexagons',0:'circles'}[S.gut];},
+    right:{s_real:v=>v==='hexagons',s_ang:v=>+v===120,s_sq:v=>+v===2,s_hex:v=>Math.abs(parseFloat(v)-1.86)<.02},
+    text:(S,g)=>[`1. I guessed ${g('s_guess')} would use the least wall. The answer is ${g('s_real')}.`,`2. Hexagons fit around a corner because 3 × ${g('s_ang')}° = 360°. Pentagons don’t, because ${g('s_pent')}`,
+      `3. A square cell owns ${g('s_sq')} cm of wall and a hexagon about ${g('s_hex')} cm, because ${g('s_round')}`,`4. The bees don’t measure. The hexagons come from ${g('s_wax')}`,`Hexagons are used today in ${g('s_use')}`]},
+  test:[
+   {q:'A regular octagon has corners of 135°. Can regular octagons alone tile a floor?',choices:['No: 360 ÷ 135 is not a whole number','Yes: 135 is bigger than 120','Yes: any regular shape tiles','No: octagons have an even number of sides'],answer:0,hint:'Copies must fill 360° around a point exactly.',step:3,stepName:'fit copies around a corner',why:'2 × 135° = 270° leaves a gap and 3 × 135° = 405° overlaps. Bathroom floors with octagons need small squares in the gaps.'},
+   {q:'How many regular hexagons meet at each corner of a honeycomb?',answer:3,tol:0,unit:'',hint:'Each hexagon corner is 120°. How many 120° angles make 360°?',step:3,stepName:'fit copies around a corner',why:'3 × 120° = 360°.'},
+   {q:'Square cells each hold 4 cm² of honey (sides of 2 cm). How many cm of wall does one cell own?',answer:4,tol:0,unit:'cm',hint:v=>v===8?'8 cm is all the way around. Each wall is shared with a neighbor.':'Perimeter 4 × 2 = 8 cm, then half belongs to this cell.',step:4,stepName:'measure the wall',why:'8 cm of wall, each wall shared by 2 cells: 4 cm per cell.'},
+   {q:'Which shape encloses 1 cm² with the least wall and still tiles a floor with no gaps?',choices:['Regular hexagon','Circle','Square','Regular octagon'],answer:0,hint:'The circle has the least edge, but can circles fill a floor?',step:5,stepName:'more sides, less wall',why:'The circle and the octagon have less edge, but they leave gaps. The hexagon is the best shape that tiles.'},
+   {q:'Webb’s mirror has a ring of 6 and a ring of 12 hexagons. How many would a third ring hold?',answer:18,tol:0,unit:'hexagons',hint:'Ring 1 has 6, ring 2 has 12. What is the pattern?',step:7,stepName:'the telescope',why:'Ring k holds 6k hexagons: 6, 12, 18.'},
+   {q:'What did the 2013 study find about new honeycomb cells?',choices:['They start round, and warm wax flows into hexagons','Bees cut each wall to an exact length','They start as triangles that split in half','Cells are hexagons only in cold weather'],answer:0,hint:'Think about what you saw when you warmed the wax.',step:6,stepName:'think again',why:'New cells were photographed as circles. Softened wax pulled into hexagon walls where three cells meet.'}],
+  teach:`<h4>One idea, shown</h4><p>Regular polygons tile when their interior angle divides 360°: only triangles, squares and hexagons. For a fixed area, more sides means less perimeter, so the hexagon is the shape that tiles with the least wall. Students fit copies around a corner, compute wall per cell, and drag the number of sides toward a circle.</p>
+   <h4>Numbers</h4><ul><li>Wall per cell for 1 cm² cells (perimeter ÷ 2): triangle 2.28 cm, square 2.00 cm, hexagon 1.86 cm. Perimeter of a regular <i>n</i>-gon with area 1: √(4<i>n</i> tan(π/<i>n</i>)).</li><li>Honey for wax: estimates range from about 6 to 9 pounds of honey per pound of wax.</li><li>Hales proved the honeycomb conjecture in 1999. Karihaloo, Zhang and Wang (2013), <i>Journal of the Royal Society Interface</i> 10: 20130299, photographed round new cells.</li></ul>
+   <h4>What it leaves out</h4><p>The 3-D shape of the cell bottoms (three rhombuses) and mixed tilings such as octagons with squares.</p>`});
+})();
+</script>
+</body>
+</html>

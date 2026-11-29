@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why does a falling ball speed up the way it does? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202611291">
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202611291"></script>
+<script>
+(function(){
+'use strict';
+const {clamp,lerp,esc,easeOut}=PS.u,T=PS.text,P=PS.P;
+const BC=['#c8102e','#d9822b','#c9a227','#2e8b57','#1b6fc4','#6d4bd1','#a8178f','#5d5d63'];   /* one color per beat */
+const RX0=70,RY0=150,RX1=1130,RY1=300,UNITS=36;                       /* the ramp: 36 units long, 6 beats */
+const rampPt=u=>{const f=u/UNITS;return[lerp(RX0,RX1,f),lerp(RY0,RY1,f)];};
+const S={roll:-1,rolled:false,gut:null,meas:0,measOK:false,beats:1,foldT:1,buildAsk:false,buildOK:false,t:1,k:1,m:[false,false],
+  ruler:'ready',rT0:0,rDelay:0,rCatch:null,rFall:0,rTries:0,rOK:false,rPred:null,
+  drop:-1,dropPick:null,speed:20,seenSp:{},who:false,drag:null};
+function reset(s){Object.assign(s,{roll:-1,rolled:false,gut:null,meas:0,measOK:false,beats:1,foldT:1,buildAsk:false,buildOK:false,t:1,k:1,m:[false,false],ruler:'ready',rCatch:null,rFall:0,rTries:0,rOK:false,rPred:null,drop:-1,dropPick:null,speed:20,seenSp:{},who:false});}
+
+/* ---------- pictures ---------- */
+function ramp(c,o){o=o||{};// wooden plank with a groove, on two trestles
+  const a=Math.atan2(RY1-RY0,RX1-RX0);c.save();c.translate(RX0,RY0);c.rotate(a);const L=Math.hypot(RX1-RX0,RY1-RY0);
+  const g=c.createLinearGradient(0,-6,0,26);g.addColorStop(0,'#d6a86a');g.addColorStop(1,'#8a5a2b');c.fillStyle=g;c.fillRect(-20,0,L+40,24);
+  c.fillStyle='#6f451d';c.fillRect(-20,2,L+40,4);c.strokeStyle='#5a3713';c.lineWidth=1.5;c.strokeRect(-20,0,L+40,24);
+  for(let i=0;i<=UNITS;i++){const x=L*i/UNITS;c.beginPath();c.moveTo(x,24);c.lineTo(x,i%6===0?36:30);c.strokeStyle=P.muted;c.lineWidth=1;c.stroke();}
+  c.restore();[[RX0+60,RY0+20],[RX1-60,RY1+20]].forEach(([x,y])=>{c.fillStyle='#7a4e22';c.fillRect(x-6,y,12,420-y+170);});
+  c.fillStyle=P.dark?'#2a2c31':'#e7e3da';c.fillRect(0,590,1200,85);}
+function ball(c,x,y,r,a){r=r||13;const g=c.createRadialGradient(x-r*.4,y-r*.5,r*.15,x,y,r);g.addColorStop(0,'#f3d28a');g.addColorStop(.55,'#b0822c');g.addColorStop(1,'#5e3f0e');
+  c.globalAlpha=a==null?1:a;PS.dot(c,x,y,r,g);c.globalAlpha=1;}
+const onRamp=u=>{const[x,y]=rampPt(u),a=Math.atan2(RY1-RY0,RX1-RX0);return[x+Math.sin(a)*13,y-Math.cos(a)*13];};
+function brackets(c,n,labels){for(let b=1;b<=n;b++){const u0=(b-1)*(b-1),u1=b*b,[x0,y0]=rampPt(u0),[x1,y1]=rampPt(u1),off=56+((b%2)*0);
+    const a=Math.atan2(y1-y0,x1-x0),nx=Math.sin(a),ny=-Math.cos(a);c.strokeStyle=BC[b-1];c.lineWidth=4;c.beginPath();c.moveTo(x0+nx*off+2,y0+ny*off);c.lineTo(x1+nx*off-2,y1+ny*off);c.stroke();
+    [[x0,y0],[x1,y1]].forEach(([x,y])=>{c.beginPath();c.moveTo(x+nx*(off-8),y+ny*(off-8));c.lineTo(x+nx*(off+8),y+ny*(off+8));c.stroke();});
+    if(labels!==false){const mx=(x0+x1)/2+nx*(off+22),my=(y0+y1)/2+ny*(off+22);T(c,labels&&labels[b-1]!=null?labels[b-1]:String(2*b-1),mx,my+6,{s:20,w:700,a:'center',c:BC[b-1],halo:true});}}}
+function beatGhosts(c,n){for(let b=0;b<=n;b++){const[x,y]=onRamp(b*b);ball(c,x,y,13,b===n?1:.35);T(c,'beat '+b,x,y+66,{s:13,a:'center',c:P.muted});}}
+/* the square of tiles: beat b adds an L of 2b−1 tiles */
+function tiles(c,n,ox,oy,cs,foldT){for(let b=1;b<=n;b++){const isNew=b===n&&foldT<1,k=isNew?easeOut(foldT):1;
+    const cells=[];for(let i=0;i<b;i++)cells.push([b-1,i]);for(let i=0;i<b-1;i++)cells.push([i,b-1]);
+    cells.forEach(([x,y],j)=>{let px=ox+x*cs,py=oy+y*cs;if(isNew){const sx=ox+(b+1.2)*cs+j*cs*.0,sy=oy-cs*1.4;const tx=ox+(n+1.5)*cs,ty=oy+j*cs*0;px=lerp(ox+(n+1.6)*cs,px,k);py=lerp(oy+(j)*cs*.98-cs*0,py,k);}
+      c.fillStyle=BC[b-1];c.fillRect(px+1,py+1,cs-2,cs-2);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(px+1,py+1,cs-2,(cs-2)*.3);});}
+  c.strokeStyle=P.fg;c.lineWidth=2;c.strokeRect(ox,oy,n*cs,n*cs);}
+function graph(c,x,y,w,h,t,k){const tm=6,dm=36*1.6;PS.card(c,x,y,w,h);const gx=x+52,gy=y+h-40,gw=w-74,gh=h-70;
+  c.strokeStyle=P.grid;c.lineWidth=1;for(let i=0;i<=tm;i++){const X=gx+gw*i/tm;c.beginPath();c.moveTo(X,gy);c.lineTo(X,gy-gh);c.stroke();T(c,String(i),X,gy+18,{s:12,a:'center',c:P.muted});}
+  for(let d=0;d<=dm;d+=10){const Y=gy-gh*d/dm;c.beginPath();c.moveTo(gx,Y);c.lineTo(gx+gw,Y);c.stroke();T(c,String(d),gx-8,Y+4,{s:12,a:'right',c:P.muted});}
+  T(c,'beats',gx+gw,gy+34,{s:12,a:'right',c:P.muted});T(c,'units rolled',gx-44,y+22,{s:12,c:P.muted});
+  c.beginPath();for(let i=0;i<=60;i++){const tt=tm*i/60,d=k*tt*tt;if(d>dm)break;const X=gx+gw*tt/tm,Y=gy-gh*d/dm;i?c.lineTo(X,Y):c.moveTo(X,Y);}c.strokeStyle=P.rj;c.lineWidth=3.5;c.stroke();
+  const d=k*t*t;if(d<=dm){PS.dot(c,gx+gw*t/tm,gy-gh*d/dm,8,P.rj,P.card,3);}}
+
+/* ---------- ruler drop ---------- */
+const RUL={x:520,top:40,cm:16};          /* 30 cm ruler, 16 logical px per cm; 0 cm at the bottom, by your fingers */
+function rulerPic(c,fall){const y0=RUL.top+fall*RUL.cm,x=RUL.x;c.fillStyle='#f2d36b';c.fillRect(x,y0,70,30*RUL.cm);c.strokeStyle='#8a6d12';c.lineWidth=1.5;c.strokeRect(x,y0,70,30*RUL.cm);
+  for(let i=0;i<=300;i++){const y=y0+i/10*RUL.cm,L=i%10===0?24:i%5===0?16:9;c.beginPath();c.moveTo(x,y);c.lineTo(x+L,y);c.strokeStyle='#3a2a05';c.lineWidth=i%10===0?1.6:1;c.stroke();
+    if(i%20===0&&i<300)T(c,String(30-i/10),x+30,y+5,{s:13,w:700,c:'#3a2a05',fixed:true});}}
+function hand(c,x,y,closed){c.save();c.translate(x,y);c.fillStyle='#d9a37c';c.strokeStyle='#8a5a3c';c.lineWidth=2;const g=closed?36:58;
+  PS.rr(c,-g-90,-14,90,28,13);c.fill();c.stroke();PS.rr(c,g,-14,90,28,13);c.fill();c.stroke();c.restore();}
+
+/* ---------- the steps ---------- */
+const BEATS=[{id:'ramp',ch:0},{id:'gut',ch:0},{id:'measure',ch:1},{id:'build',ch:2},{id:'rule',ch:3},{id:'ruler',ch:4},{id:'air',ch:5},{id:'who',ch:6},{id:'story',ch:7}];
+function rollNow(){S.roll=0;PS.anim(2400,t=>{S.roll=t;},t=>t).then(()=>{S.rolled=true;S.roll=-1;PS.ui();});}
+
+function draw(c,S,id,X){const t=X.t;
+  if(id==='ramp'||id==='gut'||id==='measure'){ramp(c);
+    const rolling=S.roll>=0,tb=rolling?S.roll*6:(S.rolled?6:0);
+    if(rolling||S.rolled){for(let b=0;b<=Math.floor(tb);b++){const[x,y]=onRamp(b*b);ball(c,x,y,13,.32);}}
+    const[bx,by]=onRamp(tb*tb);ball(c,bx,by,14);
+    if(id==='ramp'){PS.card(c,760,380,410,190);T(c,'Galileo’s ramp, about 1600',782,416,{s:18,w:700});PS.wrap(c,'A fall is too fast to watch, so he rolled a bronze ball down a long, gentle ramp and timed it, beat by beat, with a water clock.',782,446,370,{s:15});}
+    if(id==='gut'&&S.gut!=null&&S.rolled)brackets(c,2,['1',S.gut==='3'?'3':'?']);
+    if(id==='gut'&&S.gut==null){const[x0,y0]=onRamp(0),[x1,y1]=onRamp(1);T(c,'beat 1: 1 unit',(x0+x1)/2,y0-40,{s:16,w:700,a:'center',c:BC[0]});}
+    if(id==='measure'&&S.rolled)brackets(c,S.measOK?6:Math.max(1,S.meas),S.measOK?null:[1,3,5,7,'?','?'].slice(0,Math.max(1,S.meas)));
+    if(id==='measure'){PS.card(c,40,420,520,150);T(c,'Distance in each beat',62,454,{s:16,w:700});for(let b=1;b<=6;b++){const shown=b<=S.meas&&(b<5||S.measOK)||S.measOK;T(c,'beat '+b,62+(b-1)*82,494,{s:13,c:P.muted});T(c,shown?String(2*b-1):'?',62+(b-1)*82+22,536,{s:28,w:700,a:'center',c:shown?BC[b-1]:P.muted});}}
+    return;}
+  if(id==='build'){const n=S.beats,cs=Math.min(68,400/Math.max(n,6));tiles(c,n,90,90,cs,S.foldT);
+    T(c,'Total after '+n+' beat'+(n>1?'s':'')+': '+(n*n)+' tiles',90,70,{s:20,w:700});
+    if(S.foldT<1){}else if(n<6){const k=2*n+1;for(let j=0;j<k;j++){const x=690+(j%9)*34,y=100+Math.floor(j/9)*34;c.fillStyle=BC[n];c.fillRect(x,y,30,30);}T(c,'Beat '+(n+1)+': '+(2*n+1)+' tiles, ready to fold on',690,86,{s:15,w:700,c:BC[n]});}
+    PS.card(c,660,300,510,340);T(c,'beat',684,336,{s:14,c:P.muted});T(c,'this beat',780,336,{s:14,c:P.muted});T(c,'total so far',930,336,{s:14,c:P.muted});
+    for(let b=1;b<=6;b++){const y=372+(b-1)*42,on=b<=n;T(c,String(b),700,y,{s:18,w:700,a:'center',c:on?BC[b-1]:P.muted});T(c,on?String(2*b-1):'',810,y,{s:18,w:700,a:'center',c:on?BC[b-1]:P.muted});
+      T(c,on?(b>1?`${(b-1)*(b-1)} + ${2*b-1} = ${b*b}`:'1'):'',930,y,{s:18,w:600});}
+    return;}
+  if(id==='rule'){ramp(c);const tb=S.t,u=Math.min(UNITS,S.k*tb*tb),[bx,by]=onRamp(u);for(let b=0;b<=Math.floor(tb);b++){const uu=S.k*b*b;if(uu<=UNITS){const[x,y]=onRamp(uu);ball(c,x,y,13,.3);}}ball(c,bx,by,14);
+    if(S.k*tb*tb>UNITS)T(c,'off the end of the ramp',1000,250,{s:15,w:700,c:P.rjInk,a:'center'});
+    const cs=Math.min(30,230/Math.max(1,tb));c.fillStyle=PS.shade('#1b6fc4',P.dark?.9:1.1,.35);c.fillRect(60,380,tb*cs,tb*cs);c.strokeStyle=P.blue;c.lineWidth=2.5;c.strokeRect(60,380,tb*cs,tb*cs);
+    c.strokeStyle=PS.shade('#1b6fc4',1,.35);c.lineWidth=1;for(let i=1;i<tb;i++){c.beginPath();c.moveTo(60+i*cs,380);c.lineTo(60+i*cs,380+tb*cs);c.moveTo(60,380+i*cs);c.lineTo(60+tb*cs,380+i*cs);c.stroke();}
+    T(c,tb.toFixed(1)+' × '+tb.toFixed(1)+' = '+(tb*tb).toFixed(2),60,368,{s:16,w:700,c:P.blue});if(S.k!==1)T(c,'× '+S.k+' (steeper) = '+(S.k*tb*tb).toFixed(2)+' units',300,368,{s:16,w:700,c:P.rjInk});
+    graph(c,640,350,530,300,tb,S.k);return;}
+  if(id==='ruler'){const st=S.ruler;let fall=0;if(st==='falling'){const tt=X.now-S.rT0;fall=490*tt*tt;S.rFall=fall;if(fall>34){S.ruler='missed';PS.ui();}}else if(st==='caught'||st==='missed')fall=Math.min(S.rFall,34);
+    c.fillStyle=P.dark?'#2a2c31':'#e7e3da';c.fillRect(0,0,1200,675);rulerPic(c,fall);
+    hand(c,RUL.x+35,RUL.top+30*RUL.cm,st==='caught');T(c,'your fingers',RUL.x-70,RUL.top+30*RUL.cm+40,{s:14,a:'center',c:P.muted});
+    if(st==='ready'||st==='wait'){PS.pill(c,RUL.x+35,630,st==='ready'?'Press Start, then catch it':'Get ready…',{s:15});}
+    PS.card(c,760,60,410,st==='caught'?330:220);T(c,'Ruler drop',782,98,{s:20,w:700});
+    if(st==='caught'){T(c,'You caught it after',782,140,{s:15,c:P.muted});T(c,S.rCatch.toFixed(3)+' s',782,190,{s:40,w:700,c:P.magenta});
+      if(S.rOK){T(c,'It fell '+S.rFall.toFixed(1)+' cm',782,250,{s:24,w:700});T(c,'490 × '+S.rCatch.toFixed(3)+'² = '+(490*S.rCatch*S.rCatch).toFixed(1),782,290,{s:18,math:true});T(c,'Your rule matched the ruler.',782,330,{s:15,c:P.good,w:700});}
+      else T(c,'How far did it fall? Use the rule.',782,250,{s:15});}
+    else if(st==='missed'){T(c,'Too slow: it fell past 30 cm.',782,150,{s:17,w:700,c:P.rjInk});T(c,'Press Start and try again.',782,182,{s:15});}
+    else if(st==='early'){T(c,'Too early! Wait until it moves.',782,150,{s:17,w:700,c:P.rjInk});T(c,'Press Start and try again.',782,182,{s:15});}
+    else{PS.wrap(c,'Hold your fingers at the bottom. The ruler drops at a random moment. Press Catch (or the space bar, or tap the picture) the instant it moves.',782,130,370,{s:15});}
+    return;}
+  if(id==='air'){c.fillStyle=P.dark?'#1e2a36':'#e8f1f8';c.fillRect(0,0,1200,675);const top=70,scale=13;   // 13 px per meter, 40 m tower
+    const t1=S.drop<0?0:S.drop*3.2,dB=Math.min(40,4.9*t1*t1),vT=1.2,dF=Math.min(40,vT*t1+(t1<.15?0:0));
+    c.fillStyle=P.dark?'#3b3f46':'#c9c4b8';c.fillRect(120,top-10,40,560);T(c,'40 m',100,top+6,{s:13,a:'right',c:P.muted});
+    for(let s=0;s<=Math.floor(t1*2)/2&&S.drop>=0;s+=.5){const yb=top+Math.min(40,4.9*s*s)*scale,yf=top+Math.min(40,vT*s)*scale;ball(c,260,yb,11,.25);c.globalAlpha=.25;c.fillStyle='#fff';c.strokeStyle='#999';PS.rr(c,400,yf-8,40,14,7);c.fill();c.stroke();c.globalAlpha=1;}
+    ball(c,260,top+dB*scale,12);c.fillStyle='#ffffff';c.strokeStyle='#888';c.lineWidth=1.5;c.beginPath();c.moveTo(398,top+dF*scale-8);c.lineTo(442,top+dF*scale-8);c.lineTo(434,top+dF*scale+8);c.lineTo(406,top+dF*scale+8);c.closePath();c.fill();c.stroke();
+    T(c,'steel ball',260,top+dB*scale+34,{s:13,a:'center',c:P.muted,halo:true,hc:P.dark?'#1e2a36':'#e8f1f8'});T(c,'coffee filter',420,top+dF*scale+34,{s:13,a:'center',c:P.muted,halo:true,hc:P.dark?'#1e2a36':'#e8f1f8'});
+    c.fillStyle=P.dark?'#3b4a2a':'#a9c98a';c.fillRect(0,top+40*scale+8,1200,80);
+    PS.card(c,620,60,550,320);T(c,'Each half second',642,98,{s:18,w:700});T(c,'ball (m)',642,132,{s:14,c:P.muted});T(c,'filter (m)',642,206,{s:14,c:P.muted});
+    for(let i=1;i<=6;i++){const s=i*.5,show=S.drop>=0&&t1>=s;T(c,show?Math.min(40,4.9*s*s).toFixed(1):'·',642+(i-1)*82,166,{s:18,w:700});T(c,show?(vT*s).toFixed(1):'·',642+(i-1)*82,240,{s:18,w:700});}
+    PS.wrap(c,'The ball keeps following 4.9t². The filter hits top speed in a split second and then falls the same distance each half second.',642,290,500,{s:15,c:P.muted});return;}
+  if(id==='who'){const v=S.speed,brake=1.5*(v/10)**2,px=9;c.fillStyle=P.dark?'#2d2f34':'#6b6e73';c.fillRect(0,250,1200,170);c.fillStyle='#f2f2f2';for(let x=0;x<1200;x+=80)c.fillRect(x,331,44,6);
+    const x0=110;c.fillStyle='#c8102e';PS.rr(c,x0-90,272,90,44,10);c.fill();c.fillStyle='#222';PS.dot(c,x0-70,318,10,'#222');PS.dot(c,x0-20,318,10,'#222');c.fillStyle='#9fd0f5';c.fillRect(x0-40,280,26,16);
+    c.fillStyle='rgba(200,16,46,.25)';c.fillRect(x0,270,brake*px,50);c.strokeStyle=P.rj;c.lineWidth=2;c.strokeRect(x0,270,brake*px,50);T(c,'braking: '+brake.toFixed(1)+' m',x0+brake*px+10,302,{s:16,w:700,c:'#fff'});
+    const n=v/10,cs=Math.min(34,200/Math.max(n,1));for(let i=0;i<n;i++)for(let j=0;j<n;j++){c.fillStyle=BC[(i+j)%2?4:3];c.fillRect(110+i*cs,450+j*cs,cs-2,cs-2);}
+    T(c,n+' × '+n+' = '+(n*n)+' tiles of 1.5 m',110,440,{s:16,w:700});
+    PS.card(c,700,440,470,200);T(c,v+' mph',722,488,{s:34,w:700,c:P.rjInk});T(c,'Braking distance on a dry road',722,522,{s:14,c:P.muted});
+    const seen=Object.keys(S.seenSp).map(Number).sort((a,b)=>a-b);T(c,seen.map(s=>s+' mph → '+(1.5*(s/10)**2).toFixed(1)+' m').join('   '),722,566,{s:14});
+    PS.wrap(c,'Typical braking distances (UK Highway Code). Thinking time adds more before the brakes even start.',722,598,430,{s:12,c:P.muted});
+    T(c,'Every 10 mph is one tile side. Braking grows with the square.',110,240,{s:16,w:700});return;}
+  if(id==='story'){tiles(c,5,120,80,90,1);PS.card(c,700,120,440,200);T(c,'1 + 3 + 5 + 7 + 9 = 25',722,180,{s:26,w:700,math:true});T(c,'d = 4.9 t²',722,250,{s:30,w:700,math:true,c:P.rjInk});}
+}
+
+function ui(S,id){switch(id){
+  case 'ramp':return{cap:'Drop your phone: it hits the floor in under half a second.',sub:'<p>Too fast to see a pattern. About 400 years ago Galileo slowed falling down. A ball rolling down a gentle ramp is falling, just more slowly.</p><p>Roll the ball and watch the faint copies: one for each beat of the clock.</p>',
+    ctl:`<button class="btn primary" data-act="roll" ${S.roll>=0?'disabled':''}>${S.rolled?'Roll it again':'Roll the ball'}</button>`,ok:S.rolled,room:'<b>In class:</b> do the copies get farther apart, closer together, or stay the same?'};
+  case 'gut':return{cap:S.gut==null?'In beat 1 it rolls 1 unit. How far in beat 2?':S.gut==='3'?'3 units. Your gut was right.':'It rolls 3 units in beat 2.',
+    sub:S.gut==null?'Go with your gut, then roll it.':'<p>In beat 2 it covers 3 times as far as in beat 1. It is speeding up, and not in the way most people expect.</p>',
+    ctl:PS.picks('gut',[['1','1 unit (same)'],['2','2 units (twice)'],['3','3 units'],['4','4 units']],S.gut),ok:S.gut!=null,room:'<b>In class:</b> hands up for each answer before you roll.'};
+  case 'measure':return{cap:S.measOK?'1, 3, 5, 7, 9, 11: the odd numbers.':'Measure every beat.',
+    sub:S.measOK?'<p>Each beat it rolls 2 units farther than the beat before. Galileo found the same thing with many ramps at many slopes: the distances in equal times go up by the odd numbers.</p>':(S.meas<4?`<p>Tap Measure for each beat.</p>`:`<p>1, 3, 5, 7. Predict beat 5 before you measure it.</p>${PS.ask('m5','Beat 5:','m5In','Check',70)}`),
+    ctl:S.measOK?'':`<button class="btn ${S.meas<4?'primary':''}" data-act="meas" ${S.meas>=4?'disabled':''}>Measure beat ${Math.min(4,S.meas+1)}</button>`,ok:S.measOK,room:'<b>In class:</b> what is the same about 1, 3, 5, 7?'};
+  case 'build':return{cap:S.buildOK?'Odd numbers stack into squares.':'Turn each beat into tiles and fold them on.',
+    sub:S.buildOK?'<p>1 + 3 + 5 + 7 + 9 + 11 = 36 = 6 × 6. Each odd number is an L that wraps around the square before it. So the total distance after <i>t</i> beats is <i>t</i> × <i>t</i> = <b><i>t</i>²</b>.</p>':S.beats<4?`<p>Beat ${S.beats+1} rolled ${2*S.beats+1} units, so that is ${2*S.beats+1} tiles. Fold them onto the corner of the square.</p>`:`<p>See the shape? Before you fold beat 5, work out the total.</p>${PS.ask('tot','Total after 6 beats:','totIn','Check',70)}`,
+    ctl:S.buildOK?'':`<button class="btn ${S.beats<4?'primary':''}" data-act="fold" ${S.beats>=6||S.foldT<1?'disabled':''}>Fold on beat ${Math.min(6,S.beats+1)}</button>`,ok:S.buildOK,room:'<b>In class:</b> why does an L of 2<i>t</i> − 1 tiles fit exactly around a <i>t</i>-by-<i>t</i> square?'};
+  case 'rule':{const all=S.m.every(Boolean);return{cap:all?'Twice the time, four times the distance.':'Distance = (beats)². Push the time and watch.',
+    sub:PS.miss([['Set the time to 2 beats. Read the total.',S.m[0]],['Now double it to 4 beats. How many times as far?',S.m[1]]])+(all?'<p style="margin-top:10px">4 units at 2 beats, 16 at 4 beats: 4 times as far. A steeper ramp multiplies every distance by the same number, so the shape stays a square. For a free fall on Earth: <b><i>d</i> = 4.9<i>t</i>²</b> meters, with <i>t</i> in seconds.</p>':''),
+    ctl:PS.slider('tt','Time (beats)',0,6,.1,S.t,S.t.toFixed(1))+PS.slider('kk','Steeper ramp (× distance)',1,1.5,.25,S.k,'× '+S.k),ok:all,room:'<b>In class:</b> which part of the picture is the <i>t</i>²?'};}
+  case 'ruler':{const st=S.ruler;return{cap:S.rOK?'You used the rule on your own reaction time.':'Test it on yourself: the ruler drop.',
+    sub:S.rOK?`<p>A ruler falls 4.9<i>t</i>² meters, which is 490<i>t</i>² centimeters. That is why a ruler can measure reaction time: the squares turn a split second into centimeters you can read.</p>`:st==='caught'?`<p>The computer timed you at <b>${S.rCatch.toFixed(3)} s</b>. Use <i>d</i> = 490<i>t</i>² to find where your fingers caught it, in cm.</p>${PS.ask('rul','Distance (cm):','rulIn','Check',90)}`:'<p>Press Start. When the ruler moves, press Catch as fast as you can.</p>',
+    ctl:S.rOK?`<button class="btn sm" data-act="rstart">Try again</button>`:(st==='falling'||st==='wait'?`<button class="btn primary" data-act="rcatch">Catch!</button>`:`<button class="btn primary" data-act="rstart">${st==='ready'?'Start':'Start again'}</button>`),ok:S.rOK,room:'<b>In class:</b> do it with a real 30 cm ruler and a partner. Compare with the screen.'};}
+  case 'air':return{cap:S.dropPick?(S.dropPick==='ball'?'The ball wins by far.':'Look again: the ball wins by far.'):'Think again: does everything fall by 4.9t²?',
+    sub:S.dropPick?'<p>The rule assumes the air barely matters. For a coffee filter, the air pushes back so hard that it stops speeding up almost at once. A skydiver lying flat stops speeding up at about 190 km/h (120 mph).</p><p>In 1971, astronaut David Scott dropped a hammer and a feather on the Moon, where there is no air. They landed together.</p><p class="deeper"><b>Go deeper:</b> <a href="https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html" target="_blank" rel="noopener">NASA: the Apollo 15 hammer and feather ↗</a></p>':'<p>Drop a steel ball and a coffee filter from a 40 m tower. Which hits the ground first?</p>',
+    ctl:S.dropPick?`<button class="btn sm" data-act="drop">Drop again</button>`:PS.picks('dropPick',[['ball','The ball'],['filter','The filter'],['tie','A tie']],S.dropPick),ok:!!S.dropPick&&S.drop>=1,room:'<b>In class:</b> drop a coffee filter and a crumpled one. What changed?'};
+  case 'who':return{cap:S.who?'Double the speed, four times the braking distance.':'Who is doing this: anyone who sets a speed limit.',
+    sub:S.who?'<p>Braking distance grows with the square of the speed, for the same reason the ball did. That is why a school zone is 20 mph and not 40: at 20 mph a car brakes in about 6 m, at 40 mph in about 24 m.</p><p class="deeper"><b>Try it with real skid marks:</b> <a href="../index.html#skidmarks">MathLab: How far to stop? ↗</a></p>':'<p>Set the speed to 20 mph, then 40 mph. Watch the braking distance and the square of tiles.</p>',
+    ctl:PS.slider('sp','Speed',10,70,10,S.speed,S.speed+' mph'),ok:S.who,next:'Tell the story',room:'<b>In class:</b> how much longer is braking at 60 mph than at 30 mph?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+function enter(S,id){if(id==='ruler'&&S.ruler!=='caught')S.ruler='ready';if(id==='air'&&S.dropPick)S.drop=1;}
+function act(S,a,v){
+  if(a==='roll'){rollNow();}
+  else if(a==='gut'){S.gut=v;S.rolled=false;rollNow();}
+  else if(a==='meas'){S.meas=Math.min(4,S.meas+1);if(!S.rolled)S.rolled=true;}
+  else if(a==='fold'){fold();}
+  else if(a==='rstart'){S.ruler='wait';S.rOK=false;S.rCatch=null;S.rFall=0;const g=PS.gen(),d=1000+Math.random()*2200;setTimeout(()=>{if(PS.gen()===g&&S.ruler==='wait'){S.ruler='falling';S.rT0=PS.now();}},d);}
+  else if(a==='rcatch'){catchIt();return false;}
+  else if(a==='dropPick'){S.dropPick=v;dropIt();}
+  else if(a==='drop'){dropIt();}}
+function dropIt(){S.drop=0;PS.anim(3000,t=>{S.drop=t;},t=>t).then(()=>{S.drop=1;PS.ui();});}
+function catchIt(){if(S.ruler==='wait'){S.ruler='early';PS.ui();return;}if(S.ruler!=='falling')return;const tt=PS.now()-S.rT0;S.rCatch=tt;S.rFall=490*tt*tt;S.ruler=S.rFall>30?'missed':'caught';S.rTries++;PS.ui();}
+function fold(){if(S.beats>=6||S.foldT<1)return;S.beats++;S.foldT=0;PS.anim(900,t=>{S.foldT=t;}).then(()=>{if(S.beats>=6){S.buildOK=true;}PS.ui();});}
+function input(S,el){if(el.id==='tt'||el.id==='kk'){if(el.id==='tt')S.t=+el.value;else S.k=+el.value;const vv=document.getElementById(el.id+'V');if(vv)vv.textContent=el.id==='tt'?S.t.toFixed(1):'× '+S.k;
+    const was=S.m.join();if(Math.abs(S.t-2)<.05)S.m[0]=true;if(S.m[0]&&Math.abs(S.t-4)<.05)S.m[1]=true;return S.m.join()!==was;}
+  if(el.id==='sp'){S.speed=+el.value;S.seenSp[S.speed]=1;const vv=document.getElementById('spV');if(vv)vv.textContent=S.speed+' mph';const w=S.seenSp[20]&&S.seenSp[40];if(w&&!S.who){S.who=true;return true;}}return false;}
+function submit(S,f,num){
+  if(f==='m5'){const n=num('m5In');if(n===9){S.measOK=true;S.meas=6;return true;}PS.fb('m5In',n===8?'Look at the jumps: 1 to 3 to 5 to 7. Each one goes up by 2.':'Each beat goes 2 units farther than the one before.');return false;}
+  if(f==='tot'){const n=num('totIn');if(n===36){const go=()=>{if(S.beats<6){fold();setTimeout(go,1000);}};go();return false;}PS.fb('totIn',n===11?'11 is beat 6 alone. Add up all six beats, or look at the shape: 6 by 6.':'Look at the shape: after 4 beats it is 4 by 4. After 6 beats?');return false;}
+  if(f==='rul'){const n=num('rulIn'),want=490*S.rCatch*S.rCatch;if(PS.near(n,want,Math.max(.6,want*.04))){S.rOK=true;return true;}PS.fb('rulIn',`Square the time first: ${S.rCatch.toFixed(3)} × ${S.rCatch.toFixed(3)}, then multiply by 490.`);return false;}}
+function down(S,p,id){if(id==='ruler'&&(S.ruler==='falling'||S.ruler==='wait')){catchIt();return false;}
+  if(id==='build'&&S.foldT>=1&&S.beats<4&&p.x>660&&p.y<300){fold();}return false;}
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&window.__ps&&window.__ps.beats[window.__ps.S.beat].id==='ruler'&&!e.target.closest('input,textarea')){e.preventDefault();catchIt();}});
+
+PS.run({id:'galileo',title:'Why does a falling ball speed up the way it does?',short:'Galileo’s ramp',minutes:14,
+  eyebrow:'Squares and quadratic functions · Algebra 1',pic:'Galileo’s ramp with a ball rolling beat by beat; the distances turn into L-shaped tiles that build a square; a ruler-drop reaction test; a ball and a coffee filter falling; and braking distances.',
+  chapters:['Notice','Measure it','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,enter,act,input,submit,down,
+  hover:(S,p,id)=>id==='ruler'?'point':id==='build'&&p.x>660&&p.y<300?'point':'',
+  help:[{ask:'Press Roll the ball and watch the faint copies.',another:'Each faint copy is where the ball was at one beat of the clock. Look at the gaps between them.'},
+   {ask:'Pick how far you think it rolls in beat 2.',another:'Beat 1 covered 1 unit. Is the ball going faster in beat 2? Then it covers more than 1.'},
+   {ask:'Press Measure for each beat, then predict beat 5.',another:'Look at the numbers 1, 3, 5, 7. How much bigger is each one than the last?'},
+   {ask:'Press Fold on to wrap each beat’s tiles around the square. Then work out the total after 6 beats.',another:'Each new beat is an L shape that makes the square one bigger each way. After 6 beats the square is 6 by 6.'},
+   {ask:'Drag the time slider to 2 beats, then to 4 beats.',another:'At 2 beats the square is 2 by 2 = 4. At 4 beats it is 4 by 4 = 16. Compare 16 with 4.'},
+   {ask:'Press Start, catch the ruler, then use d = 490t² with your time.',another:'Square your time first (multiply it by itself), then multiply by 490. That gives centimeters.'},
+   {ask:'Pick which one lands first, then watch.',another:'Air pushes back on both, but the filter is light and wide, so the push matters much more for it.'},
+   {ask:'Set the speed to 20 mph, then to 40 mph.',another:'Each 10 mph is one tile side. At 20 mph the square is 2 by 2; at 40 mph it is 4 by 4.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the odd numbers, the squares, the rule, and where it breaks.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{ramp(c);beatGhosts(c,3);brackets(c,3);},html:S=>`I guessed the ball would roll ${PS.num('s_guess')} units in beat 2. It really rolled ${PS.num('s_real')}.`},
+    {name:'The squares',draw:c=>{tiles(c,4,380,60,135,1);},html:S=>`Each beat adds the next ${PS.sel('s_odd',['odd number','even number','square number'])}, and they fold together into a ${PS.sel('s_shape',['square','triangle','circle'])}, so after 5 beats the total is ${PS.num('s_tot')}.`},
+    {name:'The rule',draw:c=>{graph(c,100,60,1000,560,3,1);},html:S=>`So distance = 4.9 × ${PS.sel('s_t',['t²','2t','t + 4.9'])}. Twice the time means ${PS.num('s_times')} times as far, because ${PS.txt('s_why','why four?')}`},
+    {name:'Think again',draw:c=>{ball(c,400,330,60);c.fillStyle='#fff';c.strokeStyle='#888';c.lineWidth=4;c.beginPath();c.moveTo(640,240);c.lineTo(860,240);c.lineTo(820,320);c.lineTo(680,320);c.closePath();c.fill();c.stroke();},html:S=>`The rule breaks when ${PS.txt('s_air','when does it stop working?')}`}],
+    last:S=>`In my own life, this explains ${PS.txt('s_life','braking, a ruler drop, a jump…')}`,
+    prefill:S=>{if(S.gut!=null&&!S.ST.s_guess)S.ST.s_guess=S.gut;},
+    right:{s_real:v=>+v===3,s_odd:v=>v==='odd number',s_shape:v=>v==='square',s_tot:v=>+v===25,s_t:v=>v==='t²',s_times:v=>+v===4},
+    text:(S,g)=>[`1. I guessed the ball would roll ${g('s_guess')} units in beat 2. It really rolled ${g('s_real')}.`,`2. Each beat adds the next ${g('s_odd')}, and they fold together into a ${g('s_shape')}, so after 5 beats the total is ${g('s_tot')}.`,
+      `3. So distance = 4.9 × ${g('s_t')}. Twice the time means ${g('s_times')} times as far, because ${g('s_why')}`,`4. The rule breaks when ${g('s_air')}`,`In my own life, this explains ${g('s_life')}`]},
+  test:[
+   {q:'On a gentler ramp, a ball rolls 2 cm in the first beat. How far does it roll during beat 3 alone?',answer:10,tol:0,unit:'cm',hint:v=>v===6?'That is 2 × 3. The beats go 1, 3, 5 times the first one.':v===18?'18 cm is the total after 3 beats. The question asks about beat 3 alone.':'The beats go 1, 3, 5 times the first beat.',step:3,stepName:'measure every beat',why:'Beat 3 is 5 times beat 1: 5 × 2 = 10 cm.'},
+   {q:'A ball rolls 1 unit in beat 1. What is the total distance after 7 beats?',answer:49,tol:0,unit:'units',hint:v=>v===13?'13 is beat 7 alone. Add all seven, or think of the square.':'The odd numbers fold into a square: 7 beats make a 7-by-7 square.',step:4,stepName:'fold the tiles',why:'1 + 3 + 5 + 7 + 9 + 11 + 13 = 49 = 7².'},
+   {q:'A rock dropped from a bridge takes 2 seconds to hit the water. Use d = 4.9t² to find the height in meters.',answer:19.6,tol:.15,unit:'m',hint:v=>Math.abs(v-9.8)<.2?'You used 4.9 × 2. Square the time first: 2² = 4.':'Square the time, then multiply by 4.9.',step:5,stepName:'the rule',why:'4.9 × 2² = 4.9 × 4 = 19.6 m (a little less in real life, because of the air).'},
+   {q:'A ball falls for 3 times as long. How many times as far does it fall?',choices:['9 times','3 times','6 times','27 times'],answer:0,hint:'Distance grows with time squared.',step:5,stepName:'the rule',why:'3² = 9. Triple the side of a square and it holds 9 times as many tiles.'},
+   {q:'A friend catches a dropped ruler after 0.2 s. Use d = 490t² to find how far it fell, in cm.',answer:19.6,tol:.15,unit:'cm',hint:v=>Math.abs(v-98)<.5?'Square 0.2 first: 0.2 × 0.2 = 0.04.':'0.2² = 0.04. Then 490 × 0.04.',step:6,stepName:'the ruler drop',why:'490 × 0.04 = 19.6 cm.'},
+   {q:'A car brakes in 14 m from 30 mph. About how far does it need from 60 mph?',choices:['About 56 m','About 28 m','About 42 m','About 14 m'],answer:0,hint:'Braking distance grows with the square of the speed. Twice the speed is 2² times as far.',step:8,stepName:'braking distance',why:'Twice the speed, 4 times the distance: 4 × 14 = 56 m. The Highway Code lists 55 m.'}],
+  teach:`<h4>One idea, shown</h4><p>Distances in equal time steps go up by the odd numbers, and the odd numbers add up to squares, so distance grows with time squared: <i>d</i> = <i>kt</i>², and <i>d</i> = 4.9<i>t</i>² meters for free fall. Students build the square from L-shaped pieces before they see a formula.</p>
+   <h4>What students do</h4><ul><li>Roll Galileo’s ball and measure 1, 3, 5, 7.</li><li>Fold each beat’s tiles onto a square and predict 36 after 6 beats.</li><li>Double the time and see the square and the parabola quadruple.</li><li>Time their own reaction with a ruler drop and check it with 490<i>t</i>² cm.</li><li>See where the rule breaks (air) and where it saves lives (braking distance near schools).</li></ul>
+   <h4>Notes</h4><ul><li>Galileo’s odd-number rule is in <i>Two New Sciences</i> (1638). The ramp picture is a model: he timed with a water clock, and the slope here is not to scale.</li><li>The ruler drop uses the computer’s timer, which includes a little screen delay, so it reads a bit slow.</li><li>Coffee filter: a simple model with a top speed of 1.2 m/s reached at once. Braking distances: UK Highway Code typical values (6 m at 20 mph, 14 at 30, 24 at 40, 55 at 60), which fit 1.5 × (mph ÷ 10)² m.</li></ul>`});
+})();
+</script>
+</body>
+</html>

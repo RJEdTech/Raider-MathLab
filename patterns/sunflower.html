@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why do sunflower seeds make spirals? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202611291">
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202611291"></script>
+<script>
+(function(){
+'use strict';
+const {clamp,lerp,esc}=PS.u,T=PS.text,P=PS.P;
+const PHI=(1+Math.sqrt(5))/2,GA=360/(PHI*PHI);            /* 137.5077° */
+const CX=400,CY=338,R=250;
+const FIB=[1,1,2,3,5,8,13,21,34,55,89];
+/* how evenly packed: the closest two seeds, as a share of the best possible spacing (seeds 30 to 300) */
+const packCache={};
+function pack(deg){const k=deg.toFixed(1);if(packCache[k]!=null)return packCache[k];const a=deg*Math.PI/180,N=300,p=[];
+  for(let i=1;i<=N;i++){const r=Math.sqrt(i);p.push([r*Math.cos(i*a),r*Math.sin(i*a)]);}
+  let mn=1e9;for(let i=29;i<N;i++)for(let j=0;j<N;j++)if(j!==i){const d=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);if(d<mn)mn=d;}
+  return packCache[k]=Math.min(1,mn/1.905);}   /* 1.905 = the spacing of a perfect honeycomb packing at this density */
+const S={angle:90,gut:null,grow:1,growN:300,m:[false,false,false],tried:{},frac:null,fracSeen:{},spokeOK:false,
+  fam:13,counted:{13:{},21:{}},countOK:false,nextOK:false,fsq:2,sqT:1,sqOK:false,goldOK:false,share:null,lay:'rings',layT:1,laySeen:{rings:1}};
+function reset(s){Object.assign(s,{angle:90,gut:null,grow:1,m:[false,false,false],tried:{},frac:null,fracSeen:{},spokeOK:false,fam:13,counted:{13:{},21:{}},countOK:false,nextOK:false,fsq:2,sqT:1,sqOK:false,goldOK:false,share:null,lay:'rings',layT:1,laySeen:{rings:1}});}
+
+/* ---------- drawing the head ---------- */
+function petals(c,cx,cy,r,n,len){for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.05;c.save();c.translate(cx+Math.cos(a)*(r-6),cy+Math.sin(a)*(r-6));c.rotate(a);
+  const g=c.createLinearGradient(0,0,len,0);g.addColorStop(0,'#d99a06');g.addColorStop(.35,'#f5be1a');g.addColorStop(1,'#fbd34a');
+  c.beginPath();c.moveTo(0,-9);c.bezierCurveTo(len*.4,-17,len*.85,-11,len,0);c.bezierCurveTo(len*.85,11,len*.4,17,0,9);c.closePath();c.fillStyle=g;c.fill();
+  c.lineWidth=1;c.strokeStyle='rgba(150,95,0,.55)';c.stroke();c.restore();}}
+function disk(c,cx,cy,r){const g=c.createRadialGradient(cx,cy,r*.1,cx,cy,r+8);g.addColorStop(0,'#4f3a12');g.addColorStop(.75,'#2f1d0b');g.addColorStop(1,'#24160a');
+  c.beginPath();c.arc(cx,cy,r+8,0,Math.PI*2);c.fillStyle=g;c.fill();}
+/* seed k of N at a turn of deg; color(k) may return a fill */
+function seeds(c,cx,cy,r,N,deg,n,color,size,light){const cc=r/Math.sqrt(N),a=deg*Math.PI/180,sz=(size||.48)*cc;
+  for(let k=1;k<=n;k++){const rr=cc*Math.sqrt(k),t=k*a,x=cx+rr*Math.cos(t),y=cy+rr*Math.sin(t);
+    const f=color?color(k):null,inner=k<N*.05;
+    c.save();c.translate(x,y);c.rotate(t);c.beginPath();c.ellipse(0,0,sz*1.12,sz*.86,0,0,Math.PI*2);
+    c.fillStyle=f||(inner?'#8d8a2c':(light?'#d9a659':'#6b4523'));c.fill();if(light&&!f){c.lineWidth=1;c.strokeStyle='#3a240f';c.stroke();}
+    if(!f){c.beginPath();c.ellipse(-sz*.25,-sz*.2,sz*.45,sz*.3,0,0,Math.PI*2);c.fillStyle=inner?'#b3ae40':(light?'#f0cc8a':'#9a6b3c');c.fill();}
+    c.restore();}}
+function seedXY(cx,cy,r,N,deg,k){const cc=r/Math.sqrt(N),rr=cc*Math.sqrt(k),t=k*deg*Math.PI/180;return[cx+rr*Math.cos(t),cy+rr*Math.sin(t)];}
+function flower(c,o){o=o||{};const r=o.r||R,cx=o.cx||CX,cy=o.cy||CY;petals(c,cx,cy,r,34,o.len||74);disk(c,cx,cy,r);
+  seeds(c,cx,cy,r,o.N||600,o.deg==null?GA:o.deg,o.n==null?(o.N||600):o.n,o.color,o.size,o.light);}
+function meter(c,x,y,w,v,lab){PS.card(c,x,y,w,96);T(c,lab||'How evenly packed',x+16,y+28,{s:15,w:700});
+  PS.rr(c,x+16,y+44,w-32,22,11);c.fillStyle=P.grid;c.fill();PS.rr(c,x+16,y+44,Math.max(22,(w-32)*v),22,11);c.fillStyle=v>=.85?P.good:v>=.6?P.orange:P.rj;c.fill();
+  c.strokeStyle=P.fg;c.lineWidth=2;c.setLineDash([4,3]);c.beginPath();c.moveTo(x+16+(w-32)*.85,y+38);c.lineTo(x+16+(w-32)*.85,y+72);c.stroke();c.setLineDash([]);
+  T(c,Math.round(v*100)+'% of the best possible',x+16,y+86,{s:13,c:P.muted});T(c,'no gaps',x+16+(w-32)*.85,y+86,{s:12,a:'center',c:P.muted});}
+
+/* ---------- Fibonacci squares ---------- */
+function fibSquares(n){const sq=[];let x0=0,y0=0,x1=1,y1=1;sq.push({x:0,y:0,s:1,t:'bottom'});
+  for(let i=1;i<n;i++){const s=FIB[i],d=['right','top','left','bottom'][(i-1)%4];let q;
+    if(d==='right'){q={x:x1,y:y0,s};x1+=s;}else if(d==='top'){q={x:x0,y:y1,s};y1+=s;}else if(d==='left'){q={x:x0-s,y:y0,s};x0-=s;}else{q={x:x0,y:y0-s,s};y0-=s;}
+    q.t=d;sq.push(q);}return{sq,x0,y0,x1,y1};}
+function drawSquares(c,n,t,box){const F=fibSquares(n),Fp=fibSquares(Math.max(1,n-1)),B=t<1?F:F;
+  const w=B.x1-B.x0,h=B.y1-B.y0,sc=Math.min(box.w/w,box.h/h),ox=box.x+(box.w-w*sc)/2-B.x0*sc,oy=box.y+(box.h+h*sc)/2+B.y0*sc;
+  const X=x=>ox+x*sc,Y=y=>oy-y*sc;const cols=['#e8a33a','#d9822b','#c96a1e','#f0b955','#b8571a'];
+  F.sq.forEach((q,i)=>{const nw=i===n-1&&t<1,k=nw?PS.u.easeOut(t):1;c.globalAlpha=nw?k:1;
+    c.fillStyle=PS.shade(cols[i%5],P.dark?.75:1.25);c.fillRect(X(q.x),Y(q.y+q.s),q.s*sc,q.s*sc);c.strokeStyle=P.dark?'#14100a':'#6f451d';c.lineWidth=2;c.strokeRect(X(q.x),Y(q.y+q.s),q.s*sc,q.s*sc);
+    const ctr={right:[q.x,q.y+q.s],top:[q.x,q.y],left:[q.x+q.s,q.y],bottom:[q.x+q.s,q.y+q.s]}[q.t],a0={right:-90,top:0,left:90,bottom:180}[q.t];
+    c.beginPath();c.arc(X(ctr[0]),Y(ctr[1]),q.s*sc,-(a0)*Math.PI/180,-(a0+90*k)*Math.PI/180,true);c.strokeStyle=P.rj;c.lineWidth=4;c.stroke();
+    if(q.s*sc>34)T(c,String(q.s),X(q.x+q.s/2),Y(q.y+q.s/2)+8,{s:q.s*sc>80?24:16,w:700,a:'center',c:'#2a1a0c'});c.globalAlpha=1;});
+  return{w,h};}
+
+/* ---------- solar mirror field ---------- */
+const NM=420;
+const MIR=(()=>{const rings=[],spiral=[];let k=0,ring=0;
+  while(rings.length<NM){const r=70+ring*19,n=Math.floor(2*Math.PI*r/24);for(let i=0;i<n&&rings.length<NM;i++){const a=(i+(ring%2)*.5)/n*Math.PI*2;rings.push([r*Math.cos(a),r*Math.sin(a)]);}ring++;}
+  const Ra=Math.max(...rings.map(p=>Math.hypot(p[0],p[1]))),Rb=Ra*Math.sqrt(.842),r0=70;
+  for(let i=0;i<NM;i++){const r=Math.sqrt(r0*r0+(Rb*Rb-r0*r0)*(i+.5)/NM),a=i*GA*Math.PI/180;spiral.push([r*Math.cos(a),r*Math.sin(a)]);}
+  return{rings,spiral,Ra,Rb};})();
+function field(c,t){const cx=380,cy=340;c.fillStyle=P.dark?'#3a3326':'#e9dcc0';c.fillRect(0,0,770,675);
+  const Rl=lerp(MIR.Ra,MIR.Rb,t);c.beginPath();c.arc(cx,cy,Rl+12,0,Math.PI*2);c.fillStyle=P.dark?'#4a4130':'#dccb9f';c.fill();c.setLineDash([8,6]);c.strokeStyle=P.fg;c.lineWidth=2;c.stroke();c.setLineDash([]);
+  for(let i=0;i<NM;i++){const a=MIR.rings[i],b=MIR.spiral[i],x=cx+lerp(a[0],b[0],t),y=cy+lerp(a[1],b[1],t),ang=Math.atan2(y-cy,x-cx);
+    c.save();c.translate(x,y);c.rotate(ang+Math.PI/2);c.fillStyle='#5f88b8';c.fillRect(-8,-3,16,6);c.fillStyle='#a8c6e8';c.fillRect(-8,-3,16,2);c.restore();}
+  c.beginPath();c.arc(cx,cy,16,0,Math.PI*2);c.fillStyle='#8a8f96';c.fill();c.beginPath();c.arc(cx,cy,7,0,Math.PI*2);c.fillStyle='#ffcf33';c.fill();
+  T(c,'tower',cx,cy+34,{s:14,w:700,a:'center',halo:true,hc:P.dark?'#3a3326':'#e9dcc0'});
+  const land=Math.round(lerp(100,84,t));PS.card(c,800,40,370,180);T(c,'Same '+NM+' mirrors',820,76,{s:18,w:700});
+  T(c,t<.5?'Rows in rings':'Sunflower spiral',820,112,{s:22,w:700,c:t<.5?P.blue:P.rjInk});
+  T(c,'Land inside the dashed line:',820,150,{s:15,c:P.muted});T(c,land+'%',820,196,{s:38,w:700,c:t<.5?P.fg:P.good});
+  T(c,'Top view, not to scale. Each blue bar is a',800,262,{s:13,c:P.muted});T(c,'mirror that reflects sunlight to the tower.',800,281,{s:13,c:P.muted});}
+
+/* ---------- the steps ---------- */
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'spokes',ch:2},{id:'count',ch:2},{id:'squares',ch:2},{id:'golden',ch:2},{id:'again',ch:3},{id:'who',ch:4},{id:'story',ch:5}];
+const FR=[['1/2','1/2 turn',1,2],['1/3','1/3 turn',1,3],['1/4','1/4 turn',1,4],['2/5','2/5 turn',2,5],['3/8','3/8 turn',3,8]];
+function grow(n,ms){S.grow=0;S.growN=n;PS.anim(ms||2200,t=>{S.grow=t;},t=>t);}
+
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'){flower(c,{});
+    PS.card(c,770,60,400,200);T(c,'One sunflower head',792,98,{s:20,w:700});PS.wrap(c,'About 1,000 to 2,000 tiny flowers, each one becomes a seed. No gaps, no plan written anywhere.',792,130,356,{s:16});
+    T(c,'Look closely: spirals run both ways.',792,226,{s:16,w:700,c:P.rjInk});return;}
+  if(id==='gut'){const deg=S.gut==null?GA:S.gut;const n=S.gut==null?0:Math.floor(S.grow*300);
+    flower(c,{N:300,deg,n,len:70,light:true});
+    if(S.gut==null){PS.card(c,770,60,400,200);T(c,'You are the flower.',792,98,{s:20,w:700});PS.wrap(c,'Each new seed is turned by the same angle from the one before it, then sits a little farther out.',792,130,356,{s:16});
+      // a little turn diagram
+      const ox=850,oy=230;c.strokeStyle=P.muted;c.lineWidth=2;c.beginPath();c.moveTo(ox,oy);c.lineTo(ox+60,oy);c.stroke();PS.dot(c,ox+60,oy,7,'#5b3a1a');T(c,'1',ox+60,oy-12,{s:13,a:'center',w:700});
+      const a2=-1.2;c.beginPath();c.moveTo(ox,oy);c.lineTo(ox+70*Math.cos(a2),oy+70*Math.sin(a2));c.stroke();PS.dot(c,ox+70*Math.cos(a2),oy+70*Math.sin(a2),7,'#5b3a1a');T(c,'2',ox+70*Math.cos(a2)-14,oy+70*Math.sin(a2),{s:13,w:700});
+      c.beginPath();c.arc(ox,oy,30,a2,0);c.strokeStyle=P.rj;c.stroke();T(c,'turn',ox+36,oy-14,{s:13,c:P.rjInk,w:700});}
+    else{PS.card(c,770,60,400,150);T(c,'Your turn: '+(+S.gut).toFixed(1)+'°',792,100,{s:22,w:700,c:P.magenta});meter(c,770,230,400,pack(+S.gut));
+      const sp={90:4,120:3,180:2}[S.gut];T(c,sp?`It makes ${sp} straight spokes, with big gaps.`:S.grow<1?'Growing…':'Tight packing, no spokes.',792,140,{s:16});}
+    return;}
+  if(id==='build'){const n=Math.floor(S.grow*300);flower(c,{N:300,deg:S.angle,n,len:70,light:true});
+    PS.card(c,770,40,400,150);T(c,'Turn per seed',792,78,{s:15,c:P.muted});T(c,S.angle.toFixed(1)+'°',792,132,{s:46,w:700,c:P.magenta});
+    T(c,'= '+(S.angle/360).toFixed(3)+' of a full turn',792,168,{s:15,c:P.muted});meter(c,770,210,400,pack(S.angle));
+    PS.card(c,770,326,400,120);T(c,'Angles you tried',792,356,{s:15,w:700});const tr=Object.keys(S.tried).map(Number).sort((a,b)=>a-b).slice(-8);
+    tr.forEach((a,i)=>{const x=792+(i%4)*92,y=388+Math.floor(i/4)*34,v=pack(a);T(c,a.toFixed(1)+'°',x,y,{s:15,w:700,c:v>=.85?P.good:P.fg});T(c,Math.round(v*100)+'%',x+56,y,{s:13,c:P.muted});});
+    if(!tr.length)T(c,'Move the slider, then watch the seeds.',792,392,{s:14,c:P.muted});return;}
+  if(id==='spokes'){const f=S.frac?FR.find(x=>x[0]===S.frac):null;
+    if(!f){flower(c,{N:300,deg:GA,n:0,len:70});T(c,'Pick a simple turn →',CX,CY,{s:22,w:700,a:'center',c:'#f5e6c8'});}
+    else{const deg=360*f[2]/f[3],n=Math.floor(S.grow*140);flower(c,{N:140,deg,n,len:70,size:.5,light:true});
+      c.strokeStyle='rgba(255,230,150,.75)';c.lineWidth=3;c.setLineDash([6,6]);for(let j=1;j<=f[3];j++){const a=j*deg*Math.PI/180;c.beginPath();c.moveTo(CX,CY);c.lineTo(CX+(R+4)*Math.cos(a),CY+(R+4)*Math.sin(a));c.stroke();}c.setLineDash([]);
+      for(let k=1;k<=Math.min(f[3],n);k++){const[x,y]=seedXY(CX,CY,R,140,deg,k);PS.dot(c,x,y,12,P.card,P.rj,2.5);T(c,String(k),x,y+5,{s:13,w:700,a:'center'});}
+      if(n>f[3]){const[x,y]=seedXY(CX,CY,R,140,deg,f[3]+1);PS.dot(c,x,y,12,P.card,P.blue,2.5);T(c,String(f[3]+1),x,y+5,{s:12,w:700,a:'center',c:P.blue});}}
+    PS.card(c,770,40,400,330);T(c,'Turn → spokes',792,78,{s:18,w:700});
+    FR.forEach((x,i)=>{const y=118+i*44,seen=S.fracSeen[x[0]];T(c,x[1],792,y,{s:17,w:600,c:S.frac===x[0]?P.rjInk:P.fg});T(c,seen||(x[0]==='3/8'&&S.spokeOK)?x[3]+' spokes':'?',1010,y,{s:17,w:700,a:'right',c:seen?P.fg:P.muted});});
+    T(c,'Seed '+(f?f[3]+1:'q + 1')+' lands back on seed 1’s line.',792,350,{s:14,c:P.muted});return;}
+  if(id==='count'){const N=150,fam=S.fam,cnt=S.counted[fam];
+    const hi=fam===13?'#ffb02e':'#5fb0ff',lo='#8a6a45',on=fam===13?'#ffe08a':'#c7e4ff';
+    flower(c,{N,deg:GA,len:70,size:.5,color:k=>k<8?null:(cnt[k%fam]?on:(k%fam)%2?lo:hi)});
+    c.lineCap='round';for(let j=0;j<fam;j++){const pts=[];for(let k=j;k<=N;k+=fam)if(k>=8)pts.push(seedXY(CX,CY,R,N,GA,k));if(pts.length<2)continue;
+      c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.strokeStyle=cnt[j]?on:(j%2?'rgba(200,170,130,.35)':(fam===13?'rgba(255,176,46,.55)':'rgba(95,176,255,.55)'));c.lineWidth=cnt[j]?5:3;c.stroke();}
+    Object.keys(cnt).forEach(j=>{const ord=cnt[j];let k=+j;while(k+fam<=N)k+=fam;if(k<1)return;const[x,y]=seedXY(CX,CY,R,N,GA,k),a=Math.atan2(y-CY,x-CX);
+      const lx=CX+(R+36)*Math.cos(a),ly=CY+(R+36)*Math.sin(a);PS.dot(c,lx,ly,15,P.card,fam===13?'#d9822b':P.blue,2.5);T(c,String(ord),lx,ly+5,{s:14,w:700,a:'center'});});
+    PS.card(c,770,40,400,200);T(c,fam===13?'Orange spirals':'Blue spirals',792,80,{s:20,w:700,c:fam===13?'#d9822b':P.blue});
+    T(c,'Tapped: '+Object.keys(cnt).length,792,124,{s:30,w:700});T(c,'Tap each spiral near the edge to count it.',792,160,{s:14,c:P.muted});T(c,'Each tap gets a number.',792,182,{s:14,c:P.muted});
+    PS.card(c,770,260,400,170);T(c,'Numbers you have seen so far',792,292,{s:15,w:700});
+    const row=[1,1,2,3,5,8,S.countOK?13:'?',S.countOK?21:'?',S.nextOK?34:'?',S.nextOK?55:'?'];row.forEach((v,i)=>{const x=792+(i%5)*72,y=336+Math.floor(i/5)*52;PS.rr(c,x,y-28,62,40,8);c.fillStyle=v==='?'?P.card2:P.card;c.fill();c.strokeStyle=i>=6?P.rj:P.line;c.lineWidth=2;c.stroke();T(c,String(v),x+31,y,{s:20,w:700,a:'center',c:v==='?'?P.muted:P.fg});});
+    T(c,'Smaller plants, like pinecones, show 5 and 8 or 8 and 13.',782,462,{s:13,c:P.muted});return;}
+  if(id==='squares'){const box={x:40,y:30,w:700,h:600};drawSquares(c,S.fsq,S.sqT,box);const F=fibSquares(S.fsq),w=F.x1-F.x0,h=F.y1-F.y0,lo=Math.max(w,h),sh=Math.min(w,h);
+    PS.card(c,770,40,400,250);T(c,'Squares placed: '+S.fsq,792,78,{s:18,w:700});T(c,'Rectangle: '+w+' by '+h,792,116,{s:18});
+    T(c,'Long side ÷ short side',792,160,{s:15,c:P.muted});T(c,(lo/sh).toFixed(4),792,210,{s:44,w:700,c:P.rjInk});T(c,'The red curve: a quarter circle in each square.',792,262,{s:13,c:P.muted});
+    PS.card(c,770,310,400,170);T(c,'Each ratio of the rectangle',792,340,{s:15,w:700});let y=370;for(let i=Math.max(2,S.fsq-4);i<=S.fsq;i++){T(c,FIB[i-1]+' ÷ '+FIB[i-2]+' = '+(FIB[i-1]/FIB[i-2]).toFixed(4),792,y,{s:16});y+=24;}
+    return;}
+  if(id==='golden'){const cx=330,cy=340,r=210,a0=-Math.PI/2,ga=GA*Math.PI/180;
+    c.lineWidth=26;c.beginPath();c.arc(cx,cy,r,a0,a0+ga);c.strokeStyle=P.orange;c.stroke();c.beginPath();c.arc(cx,cy,r,a0+ga,a0+Math.PI*2);c.strokeStyle=P.blue;c.stroke();
+    T(c,'137.5°',cx+(r-70)*Math.cos(a0+ga/2),cy+(r-70)*Math.sin(a0+ga/2),{s:24,w:700,a:'center',c:P.orange});T(c,'222.5°',cx+(r-74)*Math.cos(a0+ga+(2*Math.PI-ga)/2),cy+(r-74)*Math.sin(a0+ga+(2*Math.PI-ga)/2),{s:24,w:700,a:'center',c:P.blue});
+    const n=Math.min(13,Math.floor(t*3)+1);for(let k=1;k<=n;k++){const a=a0+k*ga,x=cx+(r+38)*Math.cos(a),y=cy+(r+38)*Math.sin(a);PS.dot(c,x,y,13,'#5b3a1a');T(c,String(k),x,y+5,{s:12,w:700,a:'center',c:'#fff'});}
+    PS.card(c,620,40,550,300);T(c,'The circle, cut the golden way',642,78,{s:18,w:700});
+    T(c,'222.5 ÷ 137.5 = 1.618',642,124,{s:22,w:600,math:true});T(c,'360 ÷ 222.5 = 1.618',642,160,{s:22,w:600,math:true});
+    PS.wrap(c,'Both cuts give the same number, φ (phi) ≈ 1.618, the golden ratio. It is the number the rectangle ratios were closing in on.',642,204,500,{s:15});
+    PS.card(c,620,360,550,270);T(c,'Fibonacci fractions chase it',642,396,{s:18,w:700});
+    [['1/2',.5],['2/3',2/3],['3/5',.6],['5/8',.625],['8/13',8/13],['13/21',13/21]].forEach((q,i)=>{const x=642+(i%3)*176,y=440+Math.floor(i/3)*44;T(c,q[0]+' = '+q[1].toFixed(3),x,y,{s:17});});
+    T(c,'1 ÷ φ = 0.618… never lands on a fraction.',642,540,{s:16,w:700,c:P.rjInk});PS.wrap(c,'Every simple fraction makes spokes. A turn that never settles on a fraction never lines seeds up.',642,572,500,{s:14,c:P.muted});return;}
+  if(id==='again'){const nF=67;PS.card(c,30,30,740,610);T(c,'100 seed-head spiral counts from real sunflowers',52,70,{s:18,w:700});
+    for(let i=0;i<100;i++){const x=80+(i%10)*66,y=120+Math.floor(i/10)*48,on=i<nF;c.beginPath();c.arc(x,y,17,0,Math.PI*2);c.fillStyle=on?'#5b3a1a':P.card2;c.fill();c.lineWidth=2;c.strokeStyle=on?'#f5be1a':P.ghost;c.stroke();}
+    T(c,'■ Fibonacci pair (like 34 and 55): about 2 in 3',52,606,{s:15,w:700,c:P.fg});T(c,'□ near-Fibonacci, other number families, or too messy to count',52,630,{s:14,c:P.muted});
+    PS.card(c,800,30,370,330);T(c,'Turing’s Sunflowers',822,68,{s:18,w:700});PS.wrap(c,'In 2012, people in the UK and beyond grew sunflowers and sent photos. Scientists counted the spirals on hundreds of heads (published 2016).',822,100,330,{s:15});
+    PS.wrap(c,'Most counts were Fibonacci numbers. Many others were close: one less than a Fibonacci number showed up often. Some heads had no clear count at all.',822,214,330,{s:15,c:P.muted});return;}
+  if(id==='who'){field(c,S.layT);return;}
+  if(id==='story'){flower(c,{});PS.card(c,770,60,400,170);T(c,'A turn of 137.5°',792,100,{s:22,w:700,c:P.rjInk});T(c,'Fibonacci spirals',792,140,{s:20,w:700});T(c,'no spokes, no gaps',792,176,{s:18,c:P.muted});}
+}
+
+function ui(S,id){switch(id){
+  case 'look':return{cap:'How does a flower pack this many seeds with no gaps?',sub:'<p>Nobody draws a plan for a sunflower. Yet its seeds fill the head with almost no wasted space, and they line up in spirals that run both ways.</p><p>In this story you will grow seed heads yourself, find the rule, and see who copies it.</p>',ok:true,room:'<b>In class:</b> before going on, guess how the flower decides where each seed goes.'};
+  case 'gut':return{cap:S.gut==null?'Your gut: which turn packs the most seeds?':'Your seeds are growing.',sub:S.gut==null?'Each new seed turns the same amount from the last one. Pick the turn you think packs best. Your seeds grow right away.':`You picked ${(+S.gut).toFixed(1)}°. ${S.gut==90||S.gut==120||S.gut==180?'Straight spokes leave wide gaps between them.':'No spokes, and the seeds fill in tight.'} ${S.gut!=GA.toFixed(1)?'Try another one, then go build it.':''}`,
+    ctl:PS.picks('gut',[[90,'A quarter turn (90°)'],[120,'A third of a turn (120°)'],[GA.toFixed(1),'137.5°'],[180,'A half turn (180°)']],S.gut),ok:S.gut!=null,next:'Build it yourself',room:'<b>In class:</b> which answer did most of the room pick?'};
+  case 'build':{const v=pack(S.angle),all=S.m.every(Boolean);
+    return{cap:all?'Only one angle packs with no gaps.':'Now you are the flower. Find the turn with no gaps.',
+      sub:PS.miss([['Set the turn to 90°. Count the spokes.',S.m[0]],['Set it to 120°. Count the spokes.',S.m[1]],['Find a turn that reaches the “no gaps” line (85%).',S.m[2]]])+(all?'<p style="margin-top:10px">Move even 0.3° away from 137.5° and spokes start to appear at the edge.</p>':''),
+      ctl:PS.slider('ang','Turn per seed',0,180,.1,S.angle.toFixed(1),S.angle.toFixed(1)+'°')+`<button class="btn sm" data-act="nudge" data-v="-1">−1°</button><button class="btn sm" data-act="nudge" data-v="-.1">−0.1°</button><button class="btn sm" data-act="nudge" data-v=".1">+0.1°</button><button class="btn sm" data-act="nudge" data-v="1">+1°</button><button class="btn sm" data-act="regrow">Grow again</button>`+(all?'':'<button class="btn sm" data-act="showme">Stuck? Show me</button>'),
+      ok:all,room:'<b>In class:</b> why would a plant with spokes be worse at catching light or holding seeds?'};}
+  case 'spokes':return{cap:S.spokeOK?'The bottom of the fraction is the number of spokes.':'Why do simple turns make spokes?',
+    sub:S.spokeOK?'<p>A turn of 3/8 lands seed 9 on seed 1’s line, so seeds stack in 8 spokes. Look at the fractions that came closest to the sunflower: 1/2, 1/3, 2/5, 3/8. The tops and bottoms are 1, 2, 3, 5, 8.</p>':'<p>Tap each turn. Watch which seed lands back on seed 1’s line.</p>'+(Object.keys(S.fracSeen).length>=3?PS.ask('spk','A 3/8 turn makes how many spokes?','spkIn','Check',70):''),
+    ctl:PS.picks('frac',FR.filter(x=>x[0]!=='3/8'||S.spokeOK).map(x=>[x[0],x[1]]),S.frac,S.fracSeen),ok:S.spokeOK,room:'<b>In class:</b> what number sits on top of 2/5, 3/8, 5/13? And on the bottom?'};
+  case 'count':{const n13=Object.keys(S.counted[13]).length,n21=Object.keys(S.counted[21]).length;
+    return{cap:S.nextOK?'Each number is the sum of the two before it.':S.countOK?'13 one way, 21 the other. What comes next?':'Count the spirals on a small sunflower.',
+      sub:S.nextOK?'<p>1, 1, 2, 3, 5, 8, 13, 21, 34, 55: the <span class="term">Fibonacci sequence</span>. Big sunflowers often show 34 and 55, or 55 and 89. The spirals are made by the turn: nothing counts them.</p>':S.countOK?PS.ask('nxt','Next two numbers:','nxtIn','Check',140).replace('</label>','</label>').replace('inputmode="decimal"','inputmode="text" placeholder="e.g. 30, 40"'):`<p>Orange: ${n13} tapped. Blue: ${n21} tapped. Tap every spiral of one color, then switch.</p>${PS.ask('cnt','Or type: orange, blue','cntIn','Check',120).replace('inputmode="decimal"','inputmode="text"')}`,
+      ctl:S.nextOK?'':PS.picks('fam',[[13,'Orange spirals'],[21,'Blue spirals']],S.fam)+`<button class="btn sm" data-act="clearc">Clear my taps</button>`,ok:S.nextOK,room:'<b>In class:</b> count a real pinecone: 8 one way, 13 the other is common.'};}
+  case 'squares':return{cap:S.sqOK?'The ratio settles on 1.618.':'Build the numbers as squares.',
+    sub:S.sqOK?'<p>Each new square sits on the long side, so its side is the two before it added: the Fibonacci rule, built in wood. The ratio gets closer to <b>1.618…</b> every time. That number is called <span class="term">φ (phi), the golden ratio</span>.</p>':`<p>Two 1-by-1 squares start it. Each new square is as long as the rectangle’s long side. Type its side to place it.</p>${PS.ask('sq','Side of the next square:','sqIn','Place it',80)}`,
+    ctl:S.sqOK?'':`<button class="btn sm" data-act="sqshow">Stuck? Show me</button>`,ok:S.sqOK,room:'<b>In class:</b> on graph paper, draw squares up to 13. Measure the ratio with a ruler.'};
+  case 'golden':return{cap:S.goldOK?'137.5° is the golden cut of a circle.':'Where does 137.5° come from?',
+    sub:S.goldOK?'<p>Cut a full turn so that the big piece ÷ the small piece is φ. The small piece is 137.5°, the <span class="term">golden angle</span>. Because 0.618… is never a fraction, seeds never stack into spokes, and every gap gets filled.</p>':`<p>Cut the circle the golden way: the big piece is 360 ÷ 1.618. The small piece is what is left.</p>${PS.ask('gold','360 − 360 ÷ 1.618 =','goldIn','Check',96)}`,
+    ok:S.goldOK,room:'<b>In class:</b> why is “never a fraction” exactly what a plant needs?'};
+  case 'again':return{cap:S.share==='most'?'A strong pattern is not a law.':'Think again: does every sunflower do this?',
+    sub:S.share==='most'?'<p>About 2 in 3 counts were Fibonacci pairs. The rest were close, different, or messy. Living things grow in wind, crowding and bad weather, so the math gives the main pattern, not every case.</p><p>Watch for posts that say the golden ratio is “in everything.” The next page in this set tests one famous claim: the nautilus shell.</p><p class="deeper"><b>Go deeper:</b> <a href="https://royalsocietypublishing.org/doi/10.1098/rsos.160091" target="_blank" rel="noopener">The study (Royal Society Open Science, 2016) ↗</a></p>':S.share?'<p>Look at the picture again: count the dark circles in one row.</p>':'<p>A post says: “Every sunflower follows the Fibonacci numbers.” The picture shows what scientists found in real heads.</p>',
+    ctl:PS.picks('share',[['all','The post is right: all of them'],['most','Most, not all: about 2 in 3'],['few','Hardly any: it is a myth']],S.share),ok:S.share==='most',room:'<b>In class:</b> where else have you seen a pattern sold as a law?'};
+  case 'who':return{cap:S.laySeen.spiral?'Same mirrors, less land.':'Who is doing this: solar power plants.',
+    sub:S.laySeen.spiral?'<p>In 2012, engineers at MIT and RWTH Aachen modeled a real solar plant, PS10 near Seville, Spain, which has more than 600 mirrors. Laid out like a sunflower, the mirrors shaded and blocked each other less: about 16% less land for the same mirrors, and a little more energy.</p><p class="deeper"><b>Go deeper:</b> <a href="https://news.mit.edu/2012/sunflower-concentrated-solar-0111" target="_blank" rel="noopener">MIT News: Here comes the sun ↗</a></p>':'<p>Mirrors around a tower focus sunlight to boil water for power. They are usually set in rings. Tap the sunflower layout and watch the same mirrors move.</p>',
+    ctl:PS.picks('lay',[['rings','Rows in rings'],['spiral','Sunflower spiral (137.5°)']],S.lay,S.laySeen),ok:!!S.laySeen.spiral,next:'Tell the story',room:'<b>In class:</b> why would less land matter for a solar plant?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+function enter(S,id){if(id==='gut'&&S.gut!=null)S.grow=1;if(id==='build'){S.angle=S.angle||90;grow(300,1500);}if(id==='spokes'&&S.frac)S.grow=1;if(id==='squares')S.sqT=1;}
+function act(S,a,v){
+  if(a==='gut'){S.gut=v;grow(300,2200);}
+  else if(a==='nudge'){setAngle(clamp(Math.round((S.angle+ +v)*10)/10,0,180));}
+  else if(a==='regrow'){grow(300,1800);return false;}
+  else if(a==='showme'){const i=S.m.indexOf(false);setAngle(i===0?90:i===1?120:+GA.toFixed(1));}
+  else if(a==='frac'){S.frac=v;S.fracSeen[v]=1;grow(140,1600);}
+  else if(a==='fam'){S.fam=+v;}else if(a==='clearc'){S.counted[S.fam]={};}
+  else if(a==='sqshow'){addSq();}
+  else if(a==='share'){S.share=v;}
+  else if(a==='lay'){S.lay=v;S.laySeen[v]=1;const t0=S.layT,t1=v==='spiral'?1:0;PS.anim(1600,t=>{S.layT=lerp(t0,t1,t);});}}
+function setAngle(a){S.angle=a;S.tried[a]=1;checkM();grow(300,1200);PS.ui();}
+function checkM(){const a=S.angle;if(Math.abs(a-90)<.05)S.m[0]=true;if(S.m[0]&&Math.abs(a-120)<.05)S.m[1]=true;if(S.m[0]&&S.m[1]&&pack(a)>=.85)S.m[2]=true;}
+function input(S,el){if(el.id==='ang'){S.angle=+el.value;const vv=document.getElementById('angV');if(vv)vv.textContent=S.angle.toFixed(1)+'°';S.grow=1;
+  clearTimeout(input.t);input.t=setTimeout(()=>{S.tried[S.angle]=1;const was=S.m.join();checkM();if(S.m.join()!==was)PS.ui();},350);}return false;}
+function addSq(){if(S.fsq>=9)return;S.fsq++;S.sqT=0;PS.anim(900,t=>{S.sqT=t;}).then(()=>{if(S.fsq>=8&&!S.sqOK){S.sqOK=true;PS.ui();}});PS.ui();}
+function submit(S,f,num){
+  if(f==='spk'){const n=num('spkIn');if(n===8){S.spokeOK=true;S.frac='3/8';S.fracSeen['3/8']=1;grow(140,1600);}else PS.fb('spkIn',n===3?'3 is the top of the fraction. Which seed lands back on seed 1’s line?':'Look at the bottoms: 1/2 made 2, 1/3 made 3, 2/5 made 5.');return S.spokeOK;}
+  if(f==='cnt'){const raw=(document.getElementById('cntIn').value||'').match(/\d+/g)||[];const a=+raw[0],b=+raw[1];if((a===13&&b===21)||(a===21&&b===13)){S.countOK=true;return true;}PS.fb('cntIn',raw.length<2?'Type both counts, like 10, 12.':'Not yet. Tap the spirals of one color near the edge: each tap is numbered for you.');return false;}
+  if(f==='nxt'){const raw=(document.getElementById('nxtIn').value||'').match(/\d+/g)||[];if(+raw[0]===34&&+raw[1]===55){S.nextOK=true;return true;}PS.fb('nxtIn',+raw[0]===34?'34 is right. What is 21 + 34?':'Add the last two: 13 + 21.');return false;}
+  if(f==='sq'){const n=num('sqIn'),want=FIB[S.fsq];if(n===want){addSq();return false;}PS.fb('sqIn',n===FIB[S.fsq-1]*2?'Not double: the new square sits on the long side, which is the last two squares put together.':`Add the last two squares: ${FIB[S.fsq-2]} + ${FIB[S.fsq-1]}.`);return false;}
+  if(f==='gold'){const n=num('goldIn');if(PS.near(n,137.5,.3)){S.goldOK=true;return true;}PS.fb('goldIn',PS.near(n,222.5,.5)?'That is the big piece. Subtract it from 360.':'First 360 ÷ 1.618 ≈ 222.5. Then 360 − 222.5.');return false;}}
+/* tapping spirals */
+function down(S,p,id){if(id!=='count'||S.countOK&&S.nextOK)return false;const N=150,fam=S.fam;let best=0,bd=1e9;
+  for(let k=40;k<=N;k++){const[x,y]=seedXY(CX,CY,R,N,GA,k),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=k;}}
+  if(bd<20){const j=best%fam,cnt=S.counted[fam];if(!cnt[j]){cnt[j]=Object.keys(cnt).length+1;if(Object.keys(S.counted[13]).length===13&&Object.keys(S.counted[21]).length===21)S.countOK=true;PS.ui();}}return false;}
+function hover(S,p,id){return id==='count'?'point':'';}
+
+PS.run({id:'sunflower',title:'Why do sunflower seeds make spirals?',short:'Sunflower spirals',minutes:14,
+  eyebrow:'Sequences, ratios and angles · Algebra 1 · Precalculus',pic:'A sunflower head whose seeds you grow one at a time by choosing a turn angle, then count, build into Fibonacci squares, and compare with a solar mirror field.',
+  chapters:['Notice','Build it','Find the rule','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,enter,act,input,submit,down,hover,
+  help:[{ask:'Nothing to do yet. Look at the seed head, then press Next.',another:'Look for curved rows of seeds. Some curl to the left and some to the right.'},
+   {ask:'Pick the turn you think packs best. The seeds grow right away.',another:'Every seed is turned the same amount from the one before. A quarter turn sends seeds to only 4 directions.'},
+   {ask:'Drag the slider or use the buttons to set the turn, and finish the checklist.',another:'Try 90°, then 120°, and count the straight spokes. Then go near 137° and use the 0.1° buttons until the bar reaches the dashed line.'},
+   {ask:'Tap each simple turn, then answer how many spokes a 3/8 turn makes.',another:'After 3 turns of 1/3, you are back where you started, so seed 4 lands on seed 1’s line: 3 spokes. Look at the bottom of each fraction.'},
+   {ask:'Tap every orange spiral near the edge, switch to blue and tap those, then type the next two numbers.',another:'Each tap is numbered for you, so you never lose count. For the next numbers, add the last two: 8 + 13 = 21, then keep going.'},
+   {ask:'Type the side of the next square to place it. Keep going until the rectangle is 21 by 34.',another:'The new square sits along the long side. Its side is the last two squares added together, like 3 + 5 = 8.'},
+   {ask:'Work out 360 − 360 ÷ 1.618 and type it.',another:'360 ÷ 1.618 is about 222.5, the big piece. Take it away from 360 to get the small piece.'},
+   {ask:'Pick the answer that matches what the picture shows.',another:'Each circle is one spiral count from a real sunflower. Count the dark ones in the first row: that is the share out of 10.'},
+   {ask:'Tap the sunflower layout and watch the same mirrors move.',another:'The dashed line shows the land the mirrors need. The number shows it as a share of the ring layout.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it the way you would to a friend: the turn, why fractions make spokes, the Fibonacci numbers, and what real sunflowers do.'}],
+  story:{frames:[
+    {name:'The gut',draw:(c,S)=>{flower(c,{N:300,deg:S.gut==null?90:+S.gut,len:70});},html:S=>`I guessed the best turn was ${PS.num('s_guess')}°. The turn that packs with no gaps is ${PS.num('s_best')}°.`},
+    {name:'Spokes',draw:c=>{flower(c,{N:140,deg:120,size:.5,len:70});},html:S=>`A turn of 1/3 makes ${PS.num('s_spokes')} spokes, because ${PS.txt('s_why','why do fractions make spokes?')}`},
+    {name:'The numbers',draw:c=>{drawSquares(c,8,1,{x:300,y:60,w:600,h:560});},html:S=>`The spirals come in ${PS.sel('s_seq',['Fibonacci numbers','even numbers','prime numbers'])}, like 13 and ${PS.num('s_next')}. Each number is ${PS.sel('s_rule',['the two before it added','double the one before it','one more than the one before it'])}.`},
+    {name:'Think again',draw:c=>{for(let i=0;i<30;i++){const x=200+(i%10)*80,y=170+Math.floor(i/10)*110;PS.dot(c,x,y,30,i<20?'#5b3a1a':'#ddd','#f5be1a',4);}},html:S=>`In real sunflowers, ${PS.sel('s_share',['all','about 2 in 3','almost none'])} of the spiral counts are Fibonacci pairs, so ${PS.txt('s_lesson','what does that teach about patterns?')}`}],
+    last:S=>`Engineers copied the sunflower to ${PS.txt('s_use','what did they use it for?')}`,
+    prefill:S=>{if(S.gut!=null&&!S.ST.s_guess)S.ST.s_guess=String(S.gut);},
+    right:{s_best:v=>Math.abs(parseFloat(v)-137.5)<.3,s_spokes:v=>+v===3,s_seq:v=>v==='Fibonacci numbers',s_next:v=>+v===21||+v===8,s_rule:v=>v==='the two before it added',s_share:v=>v==='about 2 in 3'},
+    text:(S,g)=>[`1. I guessed the best turn was ${g('s_guess')}°. The turn that packs with no gaps is ${g('s_best')}°.`,`2. A turn of 1/3 makes ${g('s_spokes')} spokes, because ${g('s_why')}`,
+      `3. The spirals come in ${g('s_seq')}, like 13 and ${g('s_next')}. Each number is ${g('s_rule')}.`,`4. In real sunflowers, ${g('s_share')} of the spiral counts are Fibonacci pairs, so ${g('s_lesson')}`,`Engineers copied the sunflower to ${g('s_use')}`]},
+  test:[
+   {q:'A plant turns each new leaf 2/5 of a turn. Looking down from the top, how many straight rows of leaves does it make?',answer:5,tol:0,unit:'rows',hint:v=>v===2?'2 is the top of the fraction. After how many leaves are you back on the first leaf’s line?':'After 5 leaves you have turned 2 full turns, so leaf 6 sits over leaf 1.',step:4,stepName:'why simple turns make spokes',why:'5 leaves × 2/5 = 2 full turns, so leaf 6 is back over leaf 1: 5 rows.'},
+   {q:'A pinecone has 8 spirals one way. What is the most likely count the other way?',choices:['13','9','16','10'],answer:0,hint:'Spiral counts come in neighboring Fibonacci numbers: 3 and 5, 5 and 8, 8 and …',step:5,stepName:'count the spirals',why:'8 and 13 are neighbors in 1, 1, 2, 3, 5, 8, 13, 21.'},
+   {q:'What comes next: 21, 34, 55, ?',answer:89,tol:0,unit:'',hint:'Add the last two numbers.',step:5,stepName:'count the spirals',why:'34 + 55 = 89.'},
+   {q:'A Fibonacci rectangle is 34 by 55. Find long side ÷ short side, to 3 decimal places.',answer:1.618,tol:.0015,unit:'',hint:'55 ÷ 34.',step:6,stepName:'build the squares',why:'55 ÷ 34 = 1.6176…, which rounds to 1.618: the golden ratio, φ.'},
+   {q:'Which turn per seed would leave a seed head with no spokes?',choices:['137.5° (0.382 of a turn)','144° (2/5 of a turn)','120° (1/3 of a turn)','135° (3/8 of a turn)'],answer:0,hint:'Every simple fraction of a turn brings seeds back onto the same lines.',step:7,stepName:'the golden angle',why:'0.382 is never exactly a fraction, so seeds never stack into spokes.'},
+   {q:'A post says the golden ratio is in every sunflower. Based on the citizen-science count, which reply fits the data?',choices:['Most heads show Fibonacci pairs, but not all of them','Yes, every sunflower follows it exactly','No sunflowers follow it; it is made up','Only sunflowers grown in the UK follow it'],answer:0,hint:'Look again at the 100 circles.',step:8,stepName:'think again',why:'About 2 in 3 counts were Fibonacci pairs. Strong pattern, not a law.'}],
+  teach:`<h4>One idea, shown</h4><p>Seeds placed one at a time, each turned by the same angle, make spokes when the turn is a simple fraction and pack tightly at 137.5°, the golden angle. The spiral counts are Fibonacci numbers, and their ratios approach φ. The model is Vogel’s (1979): seed <i>k</i> at angle <i>k</i> × 137.5° and distance √<i>k</i>.</p>
+   <h4>What students do</h4><ul><li>Guess a turn and watch their own seed head grow.</li><li>Tune the angle until the packing meter reaches “no gaps” (the closest two seeds compared with a perfect honeycomb packing).</li><li>Find that a turn of p/q makes q spokes, and that the fractions closest to the sunflower have Fibonacci tops and bottoms.</li><li>Count 13 and 21 spirals by tapping, build Fibonacci squares, and compute the golden angle.</li><li>Check the pattern against real data, then see a sunflower layout for solar mirrors.</li></ul>
+   <h4>Sources</h4><ul><li>Swinton, J. and Ochu, E. (2016), Novel Fibonacci and non-Fibonacci structure in the sunflower, <i>Royal Society Open Science</i> 3: 160091. “About 2 in 3” is their share of Fibonacci pairs; the 100-circle picture rounds it.</li><li>Noone, Torrilhon and Mitsos (2012), Heliostat field optimization, <i>Solar Energy</i>; MIT News, Jan 11, 2012. The 16% figure is the land reduction reported for the PS10 field.</li></ul>
+   <h4>What it leaves out</h4><p>Why plants reach the golden angle (the growth-hormone models) and Lucas or double-Fibonacci heads, beyond a mention.</p>`});
+})();
+</script>
+</body>
+</html>

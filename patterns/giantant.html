@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why can’t there be a giant ant? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202611291">
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202611291"></script>
+<script>
+(function(){
+'use strict';
+const {clamp,lerp,esc,easeOut}=PS.u,T=PS.text,P=PS.P;
+const WOOD='#c8945c',FRONT='#e0752b',TOP='#2f7fd6';
+const cam=PS.cam({yaw:-.6,pitch:.5,cx:360,cy:360,scale:60}),turn=PS.turner(cam);
+const S={gut:null,k:1,placed:1,want:1,bOK:[false,false],kq:{},r:1,seenR:{},antK:1,antOK:false,ice:0,iceOK:false,big:4,again:null,h:175,w:70,kid:false,whoOK:false};
+function reset(s){Object.assign(s,{gut:null,k:1,placed:1,want:1,bOK:[false,false],kq:{},r:1,seenR:{},antK:1,antOK:false,ice:0,iceOK:false,again:null,h:175,w:70,kid:false,whoOK:false});}
+
+/* cubes stacked layer by layer, front layer orange so its k × k squares show */
+function cubeCells(k,n,dropT){const out=[];let i=0;for(let y=0;y<k;y++)for(let z=0;z<k;z++)for(let x=0;x<k;x++){if(i>=n)return out;out.push([x-k/2,y,z-k/2,z===0?FRONT:WOOD]);i++;}return out;}
+function buildPic(c,k,n,o){o=o||{};cam.scale=o.scale||Math.min(70,250/Math.max(k,2));cam.cx=o.cx||360;cam.cy=o.cy||(410+k*cam.scale*.05);
+  const cells=cubeCells(k,Math.floor(n)),frac=n-Math.floor(n);
+  // shadow
+  const sh=[[-k/2,0,-k/2],[k/2,0,-k/2],[k/2,0,k/2],[-k/2,0,k/2]].map(p=>PS.proj(cam,p));c.beginPath();sh.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle='rgba(0,0,0,.12)';c.fill();
+  PS.voxels(c,cam,cells,{line:'rgba(60,35,10,.55)'});
+  if(frac>0&&cells.length<k*k*k){const nx=cubeCells(k,Math.floor(n)+1).pop();const drop=(1-easeOut(frac))*3;PS.boxes(c,cam,[{x:nx[0],y:nx[1]+drop,z:nx[2],w:1,h:1,d:1,color:nx[3],line:'rgba(60,35,10,.55)'}]);}}
+function ant(c,x,y,s,o){o=o||{};c.save();c.translate(x,y);c.scale(s,s);const body=o.col||'#2a1a10';c.fillStyle=body;c.strokeStyle=body;c.lineCap='round';
+  const legs=[[-12,-4,-34,-26,-48,-10],[0,-4,-6,-30,-18,-6],[12,-4,26,-30,40,-4],[-12,4,-34,26,-50,12],[0,4,-4,30,-14,10],[12,4,28,30,44,8]];
+  c.lineWidth=o.leg||3;legs.forEach(l=>{c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(l[2],l[3]);c.lineTo(l[4],l[5]+(o.slump||0));c.stroke();});
+  c.beginPath();c.ellipse(-30,0,22,15,0,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(4,0,16,8,0,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(32,-2,12,11,0,0,Math.PI*2);c.fill();
+  c.lineWidth=2;c.beginPath();c.moveTo(40,-8);c.quadraticCurveTo(52,-26,62,-20);c.moveTo(40,-6);c.quadraticCurveTo(56,-16,66,-6);c.stroke();
+  c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.ellipse(-36,-6,8,4,-.4,0,Math.PI*2);c.fill();c.restore();}
+function person(c,x,y,h){const s=h/180;c.fillStyle=P.ghost;PS.dot(c,x,y-170*s,12*s,P.ghost);c.fillRect(x-14*s,y-155*s,28*s,70*s);c.fillRect(x-12*s,y-85*s,10*s,85*s);c.fillRect(x+2*s,y-85*s,10*s,85*s);}
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'ant',ch:3},{id:'ice',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function draw(c,S,id,X){const t=X.t;if(!cam.touched)cam.yaw=-.6+Math.sin(X.now*.3)*.12;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#23262c':'#eef0ea';c.fillRect(0,0,1200,675);c.fillStyle=P.dark?'#33363d':'#d5d9cf';c.fillRect(0,560,1200,115);
+    person(c,140,560,180);T(c,'1.8 m',140,590,{s:13,a:'center',c:P.muted});ant(c,500,520,5.2,{});T(c,'A movie ant: 5 m long',500,605,{s:15,a:'center',w:700});
+    ant(c,860,553,.25,{});T(c,'a real ant: about 5 mm',860,590,{s:13,a:'center',c:P.muted});c.strokeStyle=P.muted;c.lineWidth=1.5;c.beginPath();c.arc(860,553,22,0,Math.PI*2);c.stroke();
+    if(id==='gut'){PS.card(c,700,40,470,200);T(c,'Make an ant 10 times as long,',722,80,{s:18,w:700});T(c,'10 times as wide and 10 times as tall.',722,108,{s:18,w:700});T(c,'Its weight goes up by…',722,150,{s:18});
+      if(S.gut)T(c,'You said ×'+S.gut+'. Build it to find out.',722,200,{s:16,w:700,c:P.magenta});}
+    return;}
+  if(id==='build'){S.placed=Math.min(S.k**3,S.placed+X.dt*Math.max(6,S.k**3/1.2));buildPic(c,S.k,S.placed);
+    T(c,'Drag the cube to turn it.',360,650,{s:13,a:'center',c:P.muted});
+    PS.card(c,720,40,450,330);T(c,'Side',742,80,{s:15,c:P.muted});T(c,'Front face',840,80,{s:15,c:FRONT,w:700});T(c,'Cubes',1010,80,{s:15,c:P.fg,w:700});
+    for(let k=1;k<=5;k++){const y=118+(k-1)*46,on=k===S.k,known=k<=2||S.kq[k];T(c,String(k),760,y,{s:22,w:on?700:500,a:'center',c:on?P.rjInk:P.fg});
+      T(c,known?k+' × '+k+' = '+k*k:'?',840,y,{s:20,w:on?700:500,c:FRONT});T(c,known?k+'×'+k+'×'+k+' = '+k**3:'?',1010,y,{s:20,w:on?700:500});}
+    T(c,'Cubes placed: '+Math.floor(S.placed)+' of '+S.k**3,742,350,{s:15,c:P.muted});return;}
+  if(id==='rule'){const k=S.r;buildPic(c,k,k**3,{scale:Math.min(70,240/k)});
+    PS.card(c,700,30,470,615);T(c,'Grow everything by '+k,722,70,{s:22,w:700,c:P.rjInk});
+    const rows=[['Height (side)',k,'×'+k,P.fg],['Leg area (a face)',k*k,'×'+k*k,FRONT],['Weight (all cubes)',k**3,'×'+k**3,P.blue]];
+    rows.forEach(([l,v,s,col],i)=>{const y=120+i*90;T(c,l,722,y,{s:16,c:P.muted});T(c,s,722,y+40,{s:34,w:700,c:col});const w=Math.min(300,Math.log10(v+1)/3*300);PS.rr(c,860,y+14,Math.max(8,w),26,6);c.fillStyle=col;c.fill();});
+    PS.rr(c,722,400,426,130,10);c.fillStyle=P.card2;c.fill();T(c,'Weight on each square of leg',742,434,{s:16,w:700});T(c,k**3+' ÷ '+k*k+' = '+k,742,484,{s:34,w:700,math:true,c:k>=6?P.rjInk:P.fg});
+    T(c,k>=6?'Something has to give.':'It grows as fast as the side does.',742,516,{s:15,c:k>=6?P.rjInk:P.muted,w:700});T(c,'Bars use a log scale so all three fit.',722,620,{s:12,c:P.muted});return;}
+  if(id==='ant'){c.fillStyle=P.dark?'#23262c':'#eef0ea';c.fillRect(0,0,1200,675);const k=S.antK,load=k,bad=load>=30;
+    const slump=bad?Math.min(18,(load-30)/10+8):0;ant(c,330,360,3.6,{slump,leg:bad?2:3});if(bad){c.strokeStyle='#c8102e';c.lineWidth=3;[[200,420],[330,420],[460,416]].forEach(([x,y])=>{c.beginPath();c.moveTo(x-8,y-10);c.lineTo(x+4,y);c.lineTo(x-4,y+8);c.lineTo(x+8,y+16);c.stroke();});}
+    T(c,bad?'Legs buckle':'Fine',330,520,{s:20,w:700,a:'center',c:bad?P.rjInk:P.good});
+    PS.card(c,660,40,510,520);T(c,'An ant scaled up '+k+' times',682,80,{s:20,w:700});T(c,'Length: '+(0.5*k).toLocaleString()+' cm',682,118,{s:17,c:P.muted});
+    [['Leg strength (area)','× '+(k*k).toLocaleString(),FRONT],['Weight (volume)','× '+(k**3).toLocaleString(),P.blue],['Load on each mm² of leg',S.antOK||k<1000?'× '+k.toLocaleString():'× ?',P.rjInk]].forEach(([l,v,col],i)=>{T(c,l,682,180+i*90,{s:16,c:P.muted});T(c,v,682,222+i*90,{s:34,w:700,c:col});});
+    PS.wrap(c,'Model only: the point where legs buckle is set for illustration, not measured.',682,520,470,{s:12,c:P.muted});return;}
+  if(id==='ice'){const n=S.big,e=S.ice;cam.scale=46;cam.cx=360;cam.cy=380;
+    const cells=[];for(let y=0;y<n;y++)for(let z=0;z<n;z++)for(let x=0;x<n;x++)cells.push([x-n/2,y,z-n/2]);
+    const gap=e*.9;PS.boxes(c,cam,cells.map(q=>({x:q[0]*(1+gap),y:q[1]*(1+gap),z:q[2]*(1+gap),w:1,h:1,d:1,color:'#bfe3f2',line:'rgba(40,90,120,.6)',alpha:.92,
+      skip:e<.02?(nn=>{const a=q[0]+nn[0],b=q[1]+nn[1],d=q[2]+nn[2];return a>=-n/2&&a<n/2&&b>=0&&b<n&&d>=-n/2&&d<n/2;}):null})));
+    T(c,'Drag to turn it.',360,650,{s:13,a:'center',c:P.muted});
+    PS.card(c,720,40,450,360);T(c,'One big ice cube, '+n+' cm on a side',742,80,{s:17,w:700});T(c,'Surface touching your drink:',742,118,{s:15,c:P.muted});
+    T(c,'Whole: 6 × '+n+' × '+n+' = '+6*n*n+' cm²',742,158,{s:20,w:700});T(c,'Cut into '+n**3+' small cubes:',742,212,{s:15,c:P.muted});T(c,e>.5||S.iceOK?(S.iceOK?n**3+' × 6 = '+6*n**3+' cm²':'? cm²'):'—',742,252,{s:22,w:700,c:P.blue});
+    if(S.iceOK)T(c,'Same ice, '+n+' times the surface.',742,300,{s:18,w:700,c:P.good});return;}
+  if(id==='again'){c.fillStyle=P.dark?'#23262c':'#eef0ea';c.fillRect(0,0,1200,675);
+    const fly=(x,y,s,col)=>{c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.beginPath();c.ellipse(0,0,6,60,0,0,Math.PI*2);c.fill();PS.dot(c,0,-62,9,col);
+      c.globalAlpha=.45;[[-1,-30],[1,-30],[-1,-10],[1,-10]].forEach(([d,yy])=>{c.beginPath();c.ellipse(d*80,yy,80,14,d*.08,0,Math.PI*2);c.fill();});c.restore();};
+    fly(300,330,2.05,'#3d4a2a');T(c,'Griffinfly fossil: wings up to about 70 cm across',300,560,{s:15,w:700,a:'center'});T(c,'about 300 million years ago',300,584,{s:14,a:'center',c:P.muted});
+    fly(820,330,.45,'#1f5f8b');T(c,'Biggest dragonfly today: about 16 cm',820,420,{s:15,w:700,a:'center'});
+    c.strokeStyle=P.muted;c.lineWidth=2;c.beginPath();c.moveTo(130,620);c.lineTo(470,620);c.stroke();T(c,'≈ 70 cm',300,645,{s:13,a:'center',c:P.muted});return;}
+  if(id==='who'){const bsa=Math.sqrt(S.h*S.w/3600),A=Math.sqrt(175*70/3600);c.fillStyle=P.dark?'#23262c':'#eef0ea';c.fillRect(0,0,1200,675);
+    person(c,170,600,180);person(c,330,600,S.h/175*180);T(c,'adult',170,630,{s:14,a:'center',c:P.muted});T(c,'you set this',330,630,{s:14,a:'center',c:P.muted});
+    PS.card(c,480,40,690,560);T(c,'Body surface area (Mosteller formula)',502,80,{s:18,w:700});T(c,'√(height in cm × weight in kg ÷ 3600)',502,116,{s:18,math:true});
+    T(c,'Adult: 175 cm, 70 kg',502,170,{s:16,c:P.muted});T(c,A.toFixed(2)+' m²',502,210,{s:30,w:700});
+    T(c,'This body: '+S.h+' cm, '+S.w+' kg',502,270,{s:16,c:P.muted});T(c,bsa.toFixed(2)+' m²',502,310,{s:30,w:700,c:P.rjInk});
+    const wr=S.w/70,br=bsa/A;[['Weight, compared with the adult',wr],['Surface, compared with the adult',br]].forEach(([l,v],i)=>{const y=370+i*80;T(c,l,502,y,{s:15,c:P.muted});PS.rr(c,502,y+12,Math.max(8,v*420),28,6);c.fillStyle=i?P.rj:P.blue;c.fill();T(c,Math.round(v*100)+'%',512+Math.max(8,v*420),y+34,{s:17,w:700});});
+    PS.wrap(c,'A simplified model to show the math. It is not medical advice: doses are set by doctors and pharmacists.',502,560,640,{s:13,c:P.muted});return;}
+  if(id==='story'){buildPic(c,3,27,{scale:60,cx:360});PS.card(c,720,120,430,220);T(c,'side × '+3,742,170,{s:24,w:700});T(c,'area × '+9,742,220,{s:24,w:700,c:FRONT});T(c,'volume × '+27,742,270,{s:24,w:700,c:P.blue});}
+}
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Movies love giant bugs. Could a 5 m ant really walk?',sub:'<p>A real ant can carry many times its own weight. So a giant one would be unstoppable, right?</p><p>In this story you build cubes, watch what grows faster than what, and find out why nature has a size limit for every shape.</p>',ok:true,room:'<b>In class:</b> name the biggest insect you have ever seen.'};
+  case 'gut':return{cap:S.gut?'Hold that thought.':'Your gut: how much heavier is a 10× ant?',sub:S.gut?`You said ×${S.gut}. Next you will build cubes and count.`:'Pick one. Then you will build it.',ctl:PS.picks('gut',[['10','× 10'],['100','× 100'],['1,000','× 1,000']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> which did most people pick?'};
+  case 'build':{const all=S.bOK.every(Boolean);return{cap:all?'Side × k, face × k², cubes × k³.':'Build bigger cubes. Count the front face and all the cubes.',
+    sub:all?`<p>Double the side and the face holds 4 times as many squares, but the cube holds 8 times as many cubes. ${S.gut==='1,000'?'Your gut was right: 10 × 10 × 10 = 1,000.':'So a 10× ant is 10 × 10 × 10 = <b>1,000 times</b> as heavy.'}</p>`:
+      (S.k<3?'<p>Slide the side to 3. Watch the cubes stack, layer by layer.</p>':S.bOK[0]?`<p>Now build side 4. Before it finishes, count.</p>${PS.ask('b4','Side 4: cubes?','b4In','Check',80)}`:`<p>Side 3. The orange front face is a square of little squares.</p>${PS.ask('b3','Front face squares, then cubes (like 4, 8):','b3In','Check',110).replace('inputmode="decimal"','inputmode="text"')}`),
+    ctl:PS.slider('kk','Side',1,5,1,S.k,S.k),ok:all,room:'<b>In class:</b> build a 2-by-2-by-2 cube from sugar cubes or blocks.'};}
+  case 'rule':{const ok=S.seenR[10];return{cap:ok?'Weight grows faster than strength.':'Grow the cube and compare.',
+    sub:`<p>A leg’s strength depends on its <b>cross-section</b>, the area you see if you cut it: it grows like a face, k². The weight it holds grows like the whole cube, k³.</p>`+(ok?'<p>So each square of leg holds k³ ÷ k² = <b>k</b> times as much. At 10× size, every square millimeter of leg carries 10 times the load. This is called the <span class="term">square-cube law</span>. Galileo wrote it down in 1638.</p>':'<p>Slide all the way to 10.</p>'),
+    ctl:PS.slider('rr','Grow by',1,10,1,S.r,S.r),ok,room:'<b>In class:</b> why do elephants have such thick legs?'};}
+  case 'ant':return{cap:S.antOK?'Every square mm of leg carries 1,000 times the load.':'Test it: scale up a real ant.',
+    sub:S.antOK?'<p>An ant at the size of a movie monster would crush its own legs, and that is before it tries to breathe. Real big animals solve it with legs that are thicker than their size alone would give.</p>':`<p>A 5 mm ant grown 1,000 times is 5 m long. Slide to 1,000, then work out the load on each square mm of leg.</p>${S.antK>=1000?PS.ask('al','Load on each mm² of leg: ×','alIn','Check',100):''}`,
+    ctl:PS.slider('ak','Scale',0,3,1,Math.round(Math.log10(S.antK)),'× '+S.antK.toLocaleString()),ok:S.antOK,room:'<b>In class:</b> what would a giant ant need to change to stand up?'};
+  case 'ice':return{cap:S.iceOK?'Small things have a lot of surface for their size.':'Test it again: crushed ice or one big cube?',
+    sub:S.iceOK?'<p>Cutting a cube into small ones keeps the volume but multiplies the surface. That is why crushed ice cools a drink faster, why fries cook faster than a whole potato, and why a hummingbird must eat almost all day: a tiny body loses heat through a lot of skin for its size.</p>':`<p>Press Cut it up, then find the total surface of all the small cubes. Each small cube is 1 cm on a side.</p>${S.ice>.5?PS.ask('ic','Total surface (cm²):','icIn','Check',100):''}`,
+    ctl:`<button class="btn ${S.ice>.5?'sm':'primary'}" data-act="cut">${S.ice>.5?'Put it back together':'Cut it up'}</button>`,ok:S.iceOK,room:'<b>In class:</b> why do babies get cold faster than adults?'};
+  case 'again':return{cap:S.again==='both'?'Two limits, one law of shapes.':'Think again: giant insects did exist.',
+    sub:S.again==='both'?'<p>Insects breathe through tiny tubes, not lungs, and oxygen has to spread down them. A tube’s opening is an area (k²), but the body it feeds is a volume (k³). When Earth’s air held about 30% oxygen instead of 21%, many scientists think that helped griffinflies grow huge. Others point to birds, which arrived later and hunted big insects. The debate is still going.</p>':'<p>Fossils of dragonfly-like griffinflies have wings up to about 70 cm across. So what really limits an insect’s size today?</p>',
+    ctl:PS.picks('again',[['legs','Only leg strength'],['air','Only breathing'],['both','Both: legs and breathing tubes'],['none','Nothing: they could grow any size']],S.again),ok:S.again==='both',room:'<b>In class:</b> what limits the size of a sandcastle?'};
+  case 'who':return{cap:S.whoOK?'Smaller bodies have more surface per kilogram.':'Who is doing this: doctors and pharmacists.',
+    sub:S.whoOK?'<p>A child at a third of an adult’s weight has about half an adult’s surface area. For many cancer medicines, doctors set the dose from body surface area, worked out from height and weight, because size does not scale in a straight line.</p><p class="deeper"><b>Go deeper:</b> <a href="https://doi.org/10.1056/NEJM198710223171717" target="_blank" rel="noopener">The Mosteller formula (NEJM, 1987) ↗</a></p>':'<p>Set a child’s body: 120 cm and 23 kg. Compare weight and surface with the adult.</p>',
+    ctl:PS.slider('hh','Height (cm)',50,200,1,S.h,S.h+' cm')+PS.slider('ww','Weight (kg)',3,120,1,S.w,S.w+' kg'),ok:S.whoOK,next:'Tell the story',room:'<b>In class:</b> why would a dose by weight alone be wrong for a small child?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+function enter(S,id){if(id==='build')S.placed=Math.min(S.placed,S.k**3);}
+function act(S,a,v){if(a==='again')S.again=v;else if(a==='gut')S.gut=v;else if(a==='cut'){const t0=S.ice,t1=S.ice>.5?0:1;PS.anim(1400,t=>{S.ice=lerp(t0,t1,t);}).then(()=>PS.ui());return false;}}
+function setV(id,s){const vv=document.getElementById(id+'V');if(vv)vv.textContent=s;}
+function input(S,el){
+  if(el.id==='kk'){const k=+el.value;if(k>S.k)S.placed=S.k**3;else S.placed=k**3;S.k=k;setV('kk',k);return k===3&&!S.bOK[0]||k===4&&S.bOK[0]&&!S.bOK[1]||k<3&&!S.bOK[0];}
+  if(el.id==='rr'){S.r=+el.value;S.seenR[S.r]=1;setV('rr',S.r);return S.r===10;}
+  if(el.id==='ak'){S.antK=10**(+el.value);setV('ak','× '+S.antK.toLocaleString());return S.antK>=1000||S.antK===100;}
+  if(el.id==='hh'||el.id==='ww'){S[el.id[0]]=+el.value;setV(el.id,el.value+(el.id==='hh'?' cm':' kg'));if(!S.whoOK&&Math.abs(S.h-120)<=2&&Math.abs(S.w-23)<=1){S.whoOK=true;return true;}}
+  return false;}
+function submit(S,f,num){
+  if(f==='b3'){const r=(document.getElementById('b3In').value.match(/\d+/g)||[]).map(Number);if(r[0]===9&&r[1]===27){S.bOK[0]=true;S.kq[3]=1;return true;}PS.fb('b3In',r.length<2?'Type both, like 4, 8.':r[0]!==9?'The front face is 3 squares by 3 squares.':'27: count one layer (9), and there are 3 layers.');return false;}
+  if(f==='b4'){const n=num('b4In');if(n===64){S.bOK[1]=true;S.kq[4]=1;S.kq[5]=1;return true;}PS.fb('b4In',n===16?'16 is one layer. How many layers?':n===12?'Not 4 + 4 + 4. Multiply: 4 × 4 × 4.':'One layer is 4 × 4 = 16, and there are 4 layers.');return false;}
+  if(f==='al'){const n=num('alIn');if(n===1000){S.antOK=true;return true;}PS.fb('alIn',n===1e9?'That is the weight. Divide by the leg area (× 1,000,000).':n===1e6?'That is the leg strength. The load per mm² is weight ÷ leg area.':'Weight × 1,000,000,000 ÷ leg area × 1,000,000.');return false;}
+  if(f==='ic'){const n=num('icIn'),N=S.big**3;if(n===6*N){S.iceOK=true;return true;}PS.fb('icIn',n===6*S.big*S.big?'That is the whole cube. Count the new faces from cutting.':`There are ${N} small cubes, and each has 6 faces of 1 cm².`);return false;}}
+function down(S,p,id){if(id==='build'||id==='rule'||id==='ice'||id==='story')return turn.down(p);return false;}
+
+PS.run({id:'giantant',title:'Why can’t there be a giant ant?',short:'The giant ant',minutes:14,
+  eyebrow:'Power functions, area and volume · Geometry · Algebra 2',pic:'Cubes you build from small cubes, a cube that grows by k while its face grows by k squared and its volume by k cubed, a giant ant, an ice cube cut into small cubes, and a body-surface-area calculator.',
+  chapters:['Notice','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,enter,act,input,submit,down,
+  move:(S,p)=>turn.move(p),up:()=>turn.up(),hover:(S,p,id)=>['build','rule','ice','story'].includes(id)&&p.x<700?'grab':'',
+  help:[{ask:'Nothing to do yet. Compare the movie ant with the real one, then press Next.',another:'The person is 1.8 m tall. The movie ant is almost three times as long as the person is tall.'},
+   {ask:'Pick how many times heavier you think the 10× ant is.',another:'The ant grows 10 times in three directions: longer, wider and taller.'},
+   {ask:'Slide the side to 3 and count, then to 4.',another:'Count one layer first (the front face). Then count how many layers there are and multiply.'},
+   {ask:'Slide all the way to 10 and read the three numbers.',another:'A leg’s strength goes with its cut face (an area). The weight goes with all the cubes (a volume). Divide them.'},
+   {ask:'Slide to × 1,000, then type the load on each square mm of leg.',another:'Weight grows × 1,000,000,000. Leg area grows × 1,000,000. Divide the first by the second.'},
+   {ask:'Press Cut it up, then type the total surface of all the small cubes.',another:'Each small cube has 6 faces of 1 cm². Multiply by how many small cubes there are.'},
+   {ask:'Pick what limits an insect’s size today.',another:'Think about the legs (area vs volume) and about breathing tubes (opening area vs body volume).'},
+   {ask:'Move the sliders to 120 cm and 23 kg.',another:'Watch the two bars. The weight bar and the surface bar do not shrink by the same amount.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: what grows like k, k² and k³, and what that means for a giant ant.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{ant(c,600,350,9,{});},html:S=>`I guessed a 10× ant is ${PS.txt('s_guess','× ?')} as heavy. It is really ${PS.num('s_real')} times as heavy.`},
+    {name:'The cubes',draw:c=>{const k=cam.scale,x=cam.cx,y=cam.cy;buildPic(c,3,27,{scale:90,cx:600,cy:420});cam.scale=k;cam.cx=x;cam.cy=y;},html:S=>`Triple the side of a cube: the face holds ${PS.num('s_face')} squares and the cube holds ${PS.num('s_cubes')} cubes.`},
+    {name:'The law',draw:c=>{PS.text(c,'k³ ÷ k² = k',600,360,{s:110,w:700,a:'center',fixed:true,math:true});},html:S=>`Strength grows like ${PS.sel('s_str',['k','k²','k³'])} but weight like ${PS.sel('s_wt',['k','k²','k³'])}, so ${PS.txt('s_why','what happens to a giant ant?')}`},
+    {name:'Small things',draw:c=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){c.fillStyle='#bfe3f2';c.fillRect(380+i*110,140+j*100,90,80);}},html:S=>`Small things have more ${PS.sel('s_surf',['surface','volume','weight'])} for their size, which explains ${PS.txt('s_ex','crushed ice, a hummingbird…')}`}],
+    last:S=>`The thing that surprised me most: ${PS.txt('s_wow','in your own words')}`,
+    prefill:S=>{if(S.gut&&!S.ST.s_guess)S.ST.s_guess='× '+S.gut;},
+    right:{s_real:v=>+v.replace(/,/g,'')===1000,s_face:v=>+v===9,s_cubes:v=>+v===27,s_str:v=>v==='k²',s_wt:v=>v==='k³',s_surf:v=>v==='surface'},
+    text:(S,g)=>[`1. I guessed a 10× ant is ${g('s_guess')} as heavy. It is really ${g('s_real')} times as heavy.`,`2. Triple the side of a cube: the face holds ${g('s_face')} squares and the cube holds ${g('s_cubes')} cubes.`,
+      `3. Strength grows like ${g('s_str')} but weight like ${g('s_wt')}, so ${g('s_why')}`,`4. Small things have more ${g('s_surf')} for their size, which explains ${g('s_ex')}`,`The thing that surprised me most: ${g('s_wow')}`]},
+  test:[
+   {q:'A model car is built at 1/10 scale. Its paint covers 0.05 m². How much paint area does the real car need?',answer:5,tol:.01,unit:'m²',hint:v=>Math.abs(v-.5)<.01?'0.5 is only 10 times. Area grows with the square of the scale.':'Area grows by 10² = 100.',step:4,stepName:'grow the cube',why:'0.05 × 10² = 0.05 × 100 = 5 m².'},
+   {q:'A statue is made 3 times as tall, in the same shape and stone. How many times as heavy is it?',choices:['27 times','3 times','9 times','6 times'],answer:0,hint:'Weight goes with volume: three directions.',step:3,stepName:'build the cubes',why:'3 × 3 × 3 = 27.'},
+   {q:'Galileo drew a bone 3 times as long. For each square of bone to carry the same load, its cut area must grow 27 times. About how many times as wide must the bone be?',answer:5.2,tol:.1,unit:'times',hint:v=>Math.abs(v-3)<.1?'3 times as wide gives only 9 times the area.':Math.abs(v-9)<.1?'Width is a side, and area is side × side. What times itself is 27?':'Area = width². Find √27.',step:4,stepName:'grow the cube',why:'√27 ≈ 5.2. A bigger animal needs legs much thicker than its size alone: think elephant.'},
+   {q:'A 3 cm ice cube is cut into 1 cm cubes. How many times as much surface does the ice have now?',answer:3,tol:0,unit:'times',hint:v=>v===27?'27 is the number of small cubes. Compare 27 × 6 with 6 × 3 × 3.':'Before: 6 × 9 = 54 cm². After: 27 × 6 = 162 cm².',step:6,stepName:'crushed ice',why:'162 ÷ 54 = 3. Cutting a cube into pieces 1/k as wide multiplies the surface by k.'},
+   {q:'Grow an animal 4 times in every direction. How many times the load does each square of its legs carry?',answer:4,tol:0,unit:'times',hint:v=>v===16||v===64?'Divide weight (× 64) by leg area (× 16).':'k³ ÷ k² = k.',step:4,stepName:'grow the cube',why:'64 ÷ 16 = 4.'},
+   {q:'Why could giant griffinflies live 300 million years ago, but not today? Pick the best answer.',choices:['The air may have had more oxygen, which helps insects that breathe through tubes','Insects were made of stronger material then','Gravity was weaker then','There were no limits on size then'],answer:0,hint:'Think about how insects breathe.',step:7,stepName:'think again',why:'Oxygen near 30% is the leading idea, and scientists still debate other causes, such as birds.'}],
+  teach:`<h4>One idea, shown</h4><p>When every length grows by <i>k</i>, areas grow by <i>k</i>² and volumes by <i>k</i>³, so strength (cross-section) falls behind weight, and surface falls behind volume. Students build <i>k</i> × <i>k</i> × <i>k</i> cubes cube by cube, then use the ratio <i>k</i>³ ÷ <i>k</i>² = <i>k</i> on an ant, an ice cube and a body.</p>
+   <h4>Notes</h4><ul><li>Galileo, <i>Two New Sciences</i> (1638), discusses bones that must thicken faster than they lengthen.</li><li>The buckling point for the ant is set for illustration. Griffinflies: wingspans up to about 70 cm; Carboniferous oxygen estimates around 30% are the leading explanation, and the question is still debated.</li><li>Body surface area uses the Mosteller formula. The page is a math model, not medical advice.</li></ul>`});
+})();
+</script>
+</body>
+</html>

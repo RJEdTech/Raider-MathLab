@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patterns in nature · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202611291">
+</head>
+<body>
+<header class="mast"><div class="mast-in"><a href="index.html"><img class="rjmark" alt="RJ" src="rj-mark.png"><div><h1>Raider MathLab</h1><p class="tag">Patterns in nature</p></div></a><a class="up" href="../index.html">All MathLab tools</a></div></header>
+<main class="wrap">
+  <p class="eyebrow">Story pages · Algebra 1 · Geometry · Algebra 2 · Precalculus</p>
+  <h2 style="margin:2px 0 0;font-size:28px">Patterns in nature: see it, build it, find the math</h2>
+  <p class="hub-lead">Seven everyday questions. In each one you notice a pattern, build it with your own hands (seeds, tiles, cubes, chambers), find the rule behind it, test the rule on something new, and check where it breaks. Pick one.</p>
+  <ol class="hub-arc"><li><b>1</b> Notice</li><li><b>2</b> Build it</li><li><b>3</b> Find the rule</li><li><b>4</b> Test it</li><li><b>5</b> Think again</li><li><b>6</b> Who is doing this</li><li><b>7</b> Tell the story</li></ol>
+  <div class="cards" id="cards"></div>
+  <details class="teach"><summary>For teachers: how these pages work</summary>
+    <p>Each page takes about 12 to 15 minutes on a laptop and works projected, as homework, or to catch up. Nothing moves until the student does it. Every step has Read aloud, Easier reading and a “This confused me” button that explains the step another way first. Each page ends with a story students write and copy into Canvas, and a Test yourself set with “Show me in the picture” links back to the step that teaches it.</p>
+    <p>The pages supplement your lessons; they do not replace them. Every “Think again” chapter shows where the pattern breaks or gets oversold (sunflowers that aren’t Fibonacci, the nautilus myth, Kepler’s favorite wrong idea), so students practice testing a pattern instead of just admiring it.</p></details>
+  <p class="foot">RJ Ed Tech · Raider MathLab · &copy; 2026 Jason Beyer, RJ Ed Tech · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></p>
+</main>
+<script src="kit.js?v=202611291"></script>
+<script>
+(function(){
+'use strict';
+PS.palette();const P=PS.P,T=PS.text;
+const CARDS=[
+ ['sunflower','Why do sunflower seeds make spirals?','Algebra 1 · Precalculus','Grow a seed head one seed at a time, find the golden angle, count Fibonacci spirals.'],
+ ['galileo','Why does a falling ball speed up the way it does?','Algebra 1','Roll Galileo’s ball, fold the odd numbers into squares, then time your own reaction.'],
+ ['honeycomb','Why are honeycombs hexagons?','Geometry','Tile a floor, measure the wax, and watch round cells warm into hexagons.'],
+ ['giantant','Why can’t there be a giant ant?','Geometry · Algebra 2','Build cubes from cubes and see why weight outgrows strength.'],
+ ['kepler','How did Kepler find the planets’ rule?','Algebra 2 · Precalculus','Fit a power to real planets, build a square of years and a cube of distance.'],
+ ['cicadas','Why do some cicadas come out every 17 years?','Algebra 1 · Number sense','Build a 100-year timeline, break cycles into prime blocks, predict 2245.'],
+ ['nautilus','Is the nautilus shell a golden spiral?','Precalculus','Grow a shell chamber by chamber, measure a real one, and test a famous claim.']];
+function thumb(c,id){c.scale(.4,.4);c.fillStyle=P.paper;c.fillRect(0,0,1200,675);const R=PS.u.rnd(3);
+  if(id==='sunflower'){const ga=137.508*Math.PI/180;PS.dot(c,600,338,300,'#f5be1a');PS.dot(c,600,338,250,'#2f1d0b');for(let k=1;k<=500;k++){const r=250/Math.sqrt(500)*Math.sqrt(k),t=k*ga;PS.dot(c,600+r*Math.cos(t),338+r*Math.sin(t),5.5,k%21%2?'#9a6b3c':'#e8a33a');}}
+  if(id==='galileo'){const col=['#c8102e','#d9822b','#c9a227','#2e8b57','#1b6fc4'];for(let b=1;b<=5;b++){for(let i=0;i<b;i++)c.fillStyle=col[b-1],c.fillRect(380+(b-1)*90,100+i*90,86,86);for(let i=0;i<b-1;i++)c.fillRect(380+i*90,100+(b-1)*90,86,86);}}
+  if(id==='honeycomb'){c.fillStyle='#e2a93a';c.fillRect(0,0,1200,675);const r=70,dx=r*Math.sqrt(3);for(let j=-1;j<7;j++)for(let i=-1;i<9;i++){const x=i*dx+(j&1?dx/2:0),y=j*r*1.5;c.beginPath();for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;c.lineTo(x+(r-8)*Math.cos(a),y+(r-8)*Math.sin(a));}c.closePath();c.fillStyle=R()<.3?'#f3d79a':'#b86a07';c.fill();}}
+  if(id==='giantant'){const cam=PS.cam({cx:600,cy:470,scale:70});const cells=[];for(let y=0;y<4;y++)for(let z=0;z<4;z++)for(let x=0;x<4;x++)cells.push([x-2,y,z-2,z===0?'#e0752b':'#c8945c']);PS.voxels(c,cam,cells,{line:'rgba(60,35,10,.5)'});}
+  if(id==='kepler'){c.fillStyle='#0b1026';c.fillRect(0,0,1200,675);[60,100,130,170,260,330].forEach((r,i)=>{c.beginPath();c.arc(600,338,r,0,Math.PI*2);c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=3;c.stroke();PS.dot(c,600+r*Math.cos(i*1.7),338+r*Math.sin(i*1.7),12,['#9a8f86','#e3c27a','#3d7fd6','#c1502e','#d4a373','#e6cf8f'][i]);});PS.dot(c,600,338,34,'#ffcc33');}
+  if(id==='cicadas'){c.strokeStyle=P.fg;c.lineWidth=6;c.beginPath();c.moveTo(80,400);c.lineTo(1120,400);c.stroke();for(let y=4;y<=100;y+=4)PS.dot(c,80+10.4*y,450,10,P.ghost);for(let y=13;y<=100;y+=13){c.fillStyle=y%4?'#1a1410':'#c8102e';c.beginPath();c.ellipse(80+10.4*y,330,30,14,0,0,Math.PI*2);c.fill();PS.dot(c,80+10.4*y+26,330,7,'#d8202a');}}
+  if(id==='nautilus'){c.fillStyle='#dfeef5';c.fillRect(0,0,1200,675);const b=Math.log(2.95)/(2*Math.PI);c.beginPath();for(let t=0;t<=8*Math.PI;t+=.05){const r=290*Math.exp(b*(t-8*Math.PI));c.lineTo(600+r*Math.cos(-t),338+r*Math.sin(-t));}c.strokeStyle='#8a5a32';c.lineWidth=10;c.stroke();}}
+const box=document.getElementById('cards');
+box.innerHTML=CARDS.map(([id,q,cl,d])=>`<a class="card" href="${id}.html"><canvas width="480" height="270" data-t="${id}" aria-hidden="true"></canvas><div class="cb"><p class="cl">${cl}</p><h3>${q}</h3><p>${d}</p></div></a>`).join('');
+box.querySelectorAll('canvas').forEach(cv=>{try{thumb(cv.getContext('2d'),cv.dataset.t);}catch(e){}});
+if(/github\.io$/.test(location.hostname)){const s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://rjedtech.goatcounter.com/count');document.head.appendChild(s);}
+})();
+</script>
+</body>
+</html>
