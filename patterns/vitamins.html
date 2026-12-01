@@ -12,7 +12,7 @@
 <script src="../story-help.js?v=202611211900"></script>
 <script src="../test-yourself.js?v=2026112122"></script>
 <script src="kit.js?v=202612011"></script>
-<script src="datakit.js?v=202612012"></script>
+<script src="datakit.js?v=202612021"></script>
 <script>
 /* Raider MathLab · Patterns in data: a hidden third thing (Dec 1, 2026). In 1993 two large observational studies found
    vitamin E takers had fewer heart problems; randomized trials (HOPE, 2000) found no heart benefit; USPSTF (2022)
@@ -31,41 +31,51 @@ const S=fresh();function reset(s){Object.assign(s,fresh());}
 function lottery(){const R=Math.random,a=PEOPLE.map(p=>({h:p.h,v:R()<.4?1:0}));a.forEach(p=>{p.e=R()<(p.h?.05:.15);});return a;}
 
 /* ---------- drawing ---------- */
+const GOLD='#e0a91b';
 const HCOL=()=>({h:P.dark?'#2f7d4f':'#3a9a5f',u:P.dark?'#6b6f78':'#9aa0a8'});
 function heart(c,x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.beginPath();c.moveTo(0,.35);c.bezierCurveTo(-.9,-.2,-.45,-.9,0,-.38);c.bezierCurveTo(.45,-.9,.9,-.2,0,.35);c.fillStyle=col;c.fill();c.restore();}
 function capsule(c,x,y,s){c.save();c.translate(x,y);c.rotate(-.6);PS.rr(c,-s,-s*.42,2*s,s*.84,s*.42);c.fillStyle='#e0a91b';c.fill();c.strokeStyle='#8a6418';c.lineWidth=1;c.stroke();c.beginPath();c.moveTo(0,-s*.42);c.lineTo(0,s*.42);c.stroke();c.restore();}
 function town(c,x,y,w,h,people,o){o=o||{};const cols=20,cw=w/cols,ch=h/10,H=HCOL();people.forEach((p,i)=>{const cx=x+(i%cols)*cw+cw/2,cy=y+Math.floor(i/cols)*ch+ch*.62;
   DK.person(c,cx,cy,ch*.36,o.habits?(p.h?H.h:H.u):(P.dark?'#8a8fa0':'#7b8090'));if(o.vit&&p.v)capsule(c,cx+ch*.3,cy-ch*.42,ch*.12);if(o.ev&&p.e)heart(c,cx-ch*.3,cy-ch*.42,ch*.2,P.rj);});}
-/* people sorted into groups, each a block of tokens with its count */
-function groups(c,list,o){o=o||{};const H=HCOL();list.forEach(g=>{DK.frame(c,g.x,g.y,g.w,g.h,P.card2);T(c,g.l,g.x+14,g.y+28,{s:16,w:700});
-  const cols=Math.floor((g.w-28)/26);g.p.forEach((p,i)=>{const cx=g.x+24+(i%cols)*26,cy=g.y+62+Math.floor(i/cols)*28;DK.person(c,cx,cy,9,o.habits?(p.h?H.h:H.u):(P.dark?'#8a8fa0':'#7b8090'));if(p.e)heart(c,cx+9,cy-12,7,P.rj);});
-  const ev=g.p.filter(p=>p.e).length;T(c,ev+' of '+g.p.length+' had a heart event · '+DK.pct(ev/g.p.length),g.x+14,g.y+g.h-14,{s:15,w:700,c:P.rjInk});});}
-
+/* people sorted into groups: tokens sized to fill the box, and a risk bar with the percent at the bottom */
+function groups(c,list,o){o=o||{};const H=HCOL();list.forEach(g=>{DK.frame(c,g.x,g.y,g.w,g.h,P.card2);T(c,g.l,g.x+16,g.y+32,{s:19,w:800});
+  const n=g.p.length,aw=g.w-32,ah=g.h-130;let sz=8;for(let z=40;z>=8;z--){const cols=Math.floor(aw/z),rows=Math.ceil(n/cols);if(rows*z*1.12<=ah){sz=z;break;}}
+  const cols=Math.floor(aw/sz);g.p.forEach((p,i)=>{const cx=g.x+16+sz/2+(i%cols)*sz,cy=g.y+56+sz*.9+Math.floor(i/cols)*sz*1.12;DK.person(c,cx,cy,sz*.36,o.habits?(p.h?H.h:H.u):(P.dark?'#8a8fa0':'#7b8090'));if(p.e)heart(c,cx+sz*.3,cy-sz*.42,sz*.26,P.rj);});
+  const ev=g.p.filter(p=>p.e).length,f=ev/n,by=g.y+g.h-46,bw=g.w-150;PS.rr(c,g.x+16,by,bw,24,10);c.fillStyle=P.card;c.fill();c.strokeStyle=P.line;c.lineWidth=1;c.stroke();
+  const gr=DK.grow(c,'vg'+g.l+ev+n,800);if(f>0)DK.bar(c,g.x+16,by,Math.max(6,bw*Math.min(1,f/.2)*gr),24,P.rj);
+  T(c,DK.pct(f),g.x+g.w-20,by+21,{s:26,w:900,a:'right',c:P.rjInk});T(c,ev+' of '+n+' had a heart event (♥)',g.x+16,by-8,{s:14,w:700,c:P.muted});});}
 const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'coin',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
 function draw(c,S,id,X){const t=X.t;
-  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#16181c':'#eef0f2';c.fillRect(0,0,1200,675);
-    PS.card(c,60,40,640,420,{fill:P.dark?'#22252b':'#fbf8f1'});T(c,'THE DAILY HEALTH · MAY 1993',90,84,{s:13,w:700,c:P.muted});PS.wrap(c,'Vitamin E takers have fewer heart problems, two huge studies find',90,128,580,{s:28,w:800,lh:1.15});
-    PS.wrap(c,'Nurses who took vitamin E supplements had 34% fewer heart problems; men in a study of health professionals, 39% fewer.',90,262,580,{s:17,c:P.muted});
-    for(let i=0;i<6;i++)capsule(c,820+(i%3)*90,150+Math.floor(i/3)*90,26);
-    if(id==='gut'){DK.frame(c,60,480,1100,170);T(c,'Should doctors tell everyone to take vitamin E?',90,524,{s:20,w:700});
-      if(S.gut)T(c,'You said: '+{yes:'yes, the studies are huge',wait:'not yet: the people who chose vitamins may be different',no:'no, vitamins never matter'}[S.gut],90,572,{s:18,w:700,c:P.magenta});}
-    else PS.wrap(c,'The headline is a made-up newspaper; the numbers are from the real 1993 studies.',60,520,1080,{s:16,c:P.muted});return;}
+  if(id==='look'||id==='gut'){DK.bg(c,P.dark?'#1b2030':'#e9edf2',P.dark?'#12141a':'#f7f8fa');
+    c.save();c.shadowColor='rgba(0,0,0,.2)';c.shadowBlur=18;c.shadowOffsetY=6;PS.rr(c,50,30,700,440,6);c.fillStyle=P.dark?'#24272e':'#fbf8f1';c.fill();c.restore();
+    T(c,'The Daily Health',400,84,{s:40,w:900,a:'center',c:P.dark?'#e8e2d4':'#2b2419'});c.fillStyle=P.dark?'#e8e2d4':'#2b2419';c.fillRect(80,100,640,3);T(c,'MAY 1993 · MADE-UP PAPER, REAL NUMBERS',400,124,{s:13,w:700,a:'center',c:P.muted});
+    PS.wrap(c,'Vitamin E takers have fewer heart problems',80,172,640,{s:34,w:900,lh:1.1});
+    const BH=[['no vitamin E',100,P.ghost],['nurses who took it',66,GOLD],['men who took it',61,GOLD]];BH.forEach(([l,v,col],k)=>{const y=270+k*58,g=DK.grow(c,'vb'+k,600+k*300);DK.bar(c,250,y,360*v/100*g,40,col);T(c,l,240,y+27,{s:16,w:700,a:'right'});if(g>.9)T(c,k?(100-v)+'% fewer':'100',250+360*v/100+12,y+27,{s:18,w:900,c:k?P.good:P.muted});});
+    T(c,'heart problems (no vitamin E = 100)',430,452,{s:13,a:'center',c:P.muted});
+    /* a pill bottle */const bx=880,by=120;PS.rr(c,bx,by+40,190,260,26);c.fillStyle=P.dark?'#6b4a1c':'#b5651d';c.globalAlpha=.85;c.fill();c.globalAlpha=1;PS.rr(c,bx+20,by,150,54,10);c.fillStyle='#f4f4f0';c.fill();PS.rr(c,bx+20,by+110,150,110,8);c.fillStyle='#fff';c.fill();T(c,'VITAMIN E',bx+95,by+160,{s:22,w:900,a:'center',c:'#7a3d10'});T(c,'400 IU',bx+95,by+190,{s:15,w:700,a:'center',c:'#7a3d10'});
+    for(let i=0;i<4;i++)capsule(c,850+i*70,470+(i%2)*20,22);
+    if(id==='gut'){DK.frame(c,50,500,1100,150);T(c,'Should doctors tell everyone to take vitamin E?',80,546,{s:22,w:800});
+      T(c,S.gut?'You said: '+{yes:'yes, the studies are huge',wait:'not yet: the people who chose vitamins may be different',no:'no, vitamins never matter'}[S.gut]:'Pick one on the right.',80,592,{s:19,w:700,c:S.gut?P.magenta:P.muted});}
+    else DK.note(c,'Notice: nobody assigned the pills. These people chose to take vitamin E. Were they different in other ways?',50,500,700,{s:18});return;}
   if(id==='build'){DK.frame(c,20,20,1160,635);
-    if(S.step<3){town(c,40,60,1120,560,PEOPLE,{vit:S.step>=1,ev:S.step>=2,habits:S.habits});T(c,'A town of 200 people (a model)',40,48,{s:15,w:700});}
+    if(S.step<3){town(c,40,64,1120,480,PEOPLE,{vit:S.step>=1,ev:S.step>=2,habits:S.habits});T(c,'A town of 200 people (a model)',40,52,{s:17,w:800});
+      DK.note(c,['200 people. In this town, the pill does nothing at all. Press the button to see who takes it.','💊 = takes vitamin E. Now fast-forward eight years.','♥ = had a heart problem. Next, sort the town into two groups.'][S.step],40,560,1120,{s:18});}
     else{const v=PEOPLE.filter(p=>p.v),n=PEOPLE.filter(p=>!p.v);groups(c,[{l:'Took vitamins ('+v.length+')',p:v,x:40,y:40,w:540,h:560},{l:'Did not ('+n.length+')',p:n,x:600,y:40,w:560,h:560}],{habits:S.habits});
-      if(S.habits){T(c,'green = exercises and eats vegetables · gray = less healthy habits',600,640,{s:14,a:'center',c:P.muted});}}
+      if(S.habits){T(c,'green = exercises and eats vegetables · gray = less healthy habits',600,640,{s:15,a:'center',c:P.muted,w:700});}}
     return;}
   if(id==='rule'){DK.frame(c,20,20,1160,635);const G=(h,v)=>PEOPLE.filter(p=>p.h===h&&p.v===v);
     groups(c,[{l:'Healthy habits, vitamins',p:G(1,1),x:40,y:40,w:540,h:290},{l:'Healthy habits, no vitamins',p:G(1,0),x:600,y:40,w:560,h:290},{l:'Less healthy, vitamins',p:G(0,1),x:40,y:350,w:540,h:290},{l:'Less healthy, no vitamins',p:G(0,0),x:600,y:350,w:560,h:290}],{habits:true});return;}
   if(id==='coin'){DK.frame(c,20,20,1160,635);if(!S.coin){T(c,'Let a coin decide who takes vitamins',600,330,{s:22,a:'center',c:P.muted});return;}
     const v=S.coin.filter(p=>p.v),n=S.coin.filter(p=>!p.v);groups(c,[{l:'Coin said vitamins ('+v.length+')',p:v,x:40,y:40,w:540,h:560},{l:'Coin said no ('+n.length+')',p:n,x:600,y:40,w:560,h:560}],{habits:true});
     T(c,'Healthy habits: '+DK.pct(v.filter(p=>p.h).length/v.length)+' of the vitamin group, '+DK.pct(n.filter(p=>p.h).length/n.length)+' of the other',600,640,{s:14,a:'center',c:P.muted,w:700});return;}
-  if(id==='again'){DK.frame(c,20,20,1160,635);T(c,'Arrows of cause in the town',44,62,{s:19,w:700});
-    const box=(x,y,l,col)=>{PS.card(c,x,y,300,90,{fill:P.card2,stroke:col,lw:3});T(c,l,x+150,y+54,{s:19,w:700,a:'center'});};
-    box(450,120,'Healthy habits',P.good);box(150,430,'Takes vitamins','#b8860b');box(750,430,'Fewer heart problems',P.rjInk);
-    PS.arrow(c,560,212,320,428,{c:P.good,lw:4});PS.arrow(c,640,212,880,428,{c:P.good,lw:4});
-    c.setLineDash([10,8]);PS.arrow(c,452,475,746,475,{c:P.ghost,lw:3});c.setLineDash([]);T(c,'the link you see',600,462,{s:14,a:'center',c:P.muted});
-    T(c,'a hidden third thing drives both',600,300,{s:16,a:'center',c:P.good,w:700});return;}
+  if(id==='again'){DK.frame(c,20,20,1160,635);DK.title(c,'Follow the arrows: what really causes what?',44,64,{s:22});
+    const box=(x,y,ic,l,col)=>{c.save();c.shadowColor='rgba(0,0,0,.12)';c.shadowBlur=10;PS.rr(c,x,y,300,110,16);c.fillStyle=P.card2;c.fill();c.restore();PS.rr(c,x,y,300,110,16);c.lineWidth=4;c.strokeStyle=col;c.stroke();T(c,ic,x+50,y+70,{s:40,a:'center'});PS.wrap(c,l,x+92,y+48,196,{s:20,w:800,lh:1.15});};
+    box(450,110,'🏃','Healthy habits',P.good);box(120,430,'💊','Takes vitamins',GOLD);box(780,430,'❤️','Fewer heart problems',P.rjInk);
+    const pl=DK.pulse(t,2.5);[[560,222,300,428],[640,222,900,428]].forEach(([x0,y0,x1,y1])=>{PS.arrow(c,x0,y0,x1,y1,{c:P.good,lw:6});const k=(t*.5)%1;PS.dot(c,lerp(x0,x1,k),lerp(y0,y1,k),9,P.good);});
+    c.setLineDash([12,9]);PS.arrow(c,424,485,776,485,{c:P.ghost,lw:4});c.setLineDash([]);T(c,'the link you see in the data',600,470,{s:16,a:'center',c:P.muted,w:700});
+    PS.card(c,520,300,160,40,{fill:P.card,stroke:P.good,r:20});T(c,'hidden cause',600,327,{s:16,a:'center',c:P.good,w:800});
+    if(S.tap)DK.note(c,'Habits push people toward vitamins AND away from heart trouble. Compare like with like (or let a coin decide), and the vitamin link disappears.',120,568,960,{s:17});
+    else T(c,'Healthy habits push on both boxes at once.',600,600,{s:18,a:'center',c:P.muted,w:700});return;}
   if(id==='who'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);
     if(!S.wp){T(c,'Which study would you trust to settle it?',40,60,{s:19,w:700});DK.cards(c,WC,S.wp,t);}
     else{DK.frame(c,20,20,840,635);T(c,'What the evidence said about vitamin E and the heart',44,58,{s:17,w:700});
@@ -73,7 +83,7 @@ function draw(c,S,id,X){const t=X.t;
       DK.bars(c,80,140,700,300,obs?[{v:100,top:'100',label:'heart problems, no vitamins (scaled to 100)',col:P.ghost},{v:66,top:'66',label:'nurses taking vitamin E (34% fewer)',col:'#e0a91b'},{v:61,top:'61',label:'men taking vitamin E (39% fewer)',col:'#e0a91b'}]:
         [{v:100,top:'same',label:'placebo pill',col:P.ghost},{v:100,top:'same',label:'vitamin E, 400 IU a day',col:P.blue}],{max:110,gap:60});
       DK.head(c,obs?'Looks like vitamin E protects the heart':'No difference in heart attacks, strokes or heart deaths',44,540,790,{s:17});}
-    DK.timeline(c,'Test it fairly',[['📰','1993: vitamin takers have fewer heart problems'],['🎲','HOPE trial: 9,541 patients, chosen by chance'],['💊','2000: vitamin E did nothing for the heart'],['📉','2005: longer follow-up, more heart failure'],['🩺','2022: Task Force recommends against vitamin E for this'],['⚠️','Beta carotene: more lung cancer in smokers'],['🧩','Hard part: you cannot randomize everything']],['NEJM 1993; HOPE (NEJM 2000, JAMA 2005);','USPSTF, JAMA 2022']);return;}
+    DK.timeline(c,'Test it fairly',[['📰','1993','Vitamin E takers have fewer heart problems'],['🎲','2000','HOPE trial: 9,541 patients, pills given by chance. No heart benefit.'],['📉','2005','Longer follow-up: more heart failure'],['🩺','2022','Task Force recommends against vitamin E for this'],['🧩','Hard part: you cannot randomize everything, like smoking.']],['NEJM 1993; HOPE (NEJM 2000, JAMA 2005);','USPSTF, JAMA 2022']);return;}
   if(id==='story'){DK.frame(c,20,20,1160,635);town(c,40,60,1120,560,PEOPLE,{vit:true,ev:true,habits:true});}
 }
 const WC=[{v:'big',l:'Ask 100,000 people',x:40,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<40;i++)DK.person(c,x+40+(i%8)*24,y+50+Math.floor(i/8)*28,8,P.ghost);}},

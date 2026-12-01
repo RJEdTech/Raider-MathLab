@@ -12,7 +12,7 @@
 <script src="../story-help.js?v=202611211900"></script>
 <script src="../test-yourself.js?v=2026112122"></script>
 <script src="kit.js?v=202612011"></script>
-<script src="datakit.js?v=202612012"></script>
+<script src="datakit.js?v=202612021"></script>
 <script>
 /* Raider MathLab · Patterns in data: survivorship (Dec 1, 2026). 1,024 coin-flip investors, 32 perfect five-year records;
    Wald's bombers; skill hiding among the lucky; scorekeepers who count the funds that closed (SPIVA) and the first index
@@ -56,8 +56,11 @@ function draw(c,S,id,X){const t=X.t;
     PS.rr(c,380,20,440,640,38);c.fillStyle='#1b1b1e';c.fill();PS.rr(c,392,64,416,570,14);c.fillStyle=P.dark?'#202329':'#fff';c.fill();
     T(c,'@moneymoves',412,104,{s:15,w:700,c:P.muted});PS.wrap(c,'I beat the stock market 5 years in a row. Want my system? Course is $299.',412,146,376,{s:22,w:800,lh:1.2});
     for(let i=0;i<5;i++){const x=420+i*74;PS.rr(c,x,330,60,150,8);c.fillStyle='#1b7339';c.fill();T(c,'✓',x+30,415,{s:30,w:800,a:'center',c:'#fff'});T(c,'Year '+(i+1),x+30,506,{s:13,a:'center',c:P.muted});}
-    if(id==='gut'){DK.frame(c,840,120,340,300);PS.wrap(c,'Five winning years in a row. What does that tell you?',862,166,300,{s:18,w:700});
-      if(S.gut)PS.wrap(c,'You said: '+{skill:'they have real skill',maybe:'it could be luck',none:'nothing at all'}[S.gut],862,300,300,{s:17,w:700,c:P.magenta});}
+    T(c,'❤️ 48.2K   💬 3,117   ↗ Share',412,580,{s:17,w:700,c:P.muted});
+    for(let k=0;k<14;k++){const x=60+(k%2)*150,y=90+Math.floor(k/2)*78;c.globalAlpha=.16;DK.person(c,x+40,y+40,22,P.fg);c.globalAlpha=1;}
+    if(id==='gut'){DK.frame(c,840,120,340,300);PS.wrap(c,'Five winning years in a row. What does that tell you?',862,166,300,{s:20,w:800});
+      if(S.gut)PS.wrap(c,'You said: '+{skill:'they have real skill',maybe:'it could be luck',none:'nothing at all'}[S.gut],862,300,300,{s:18,w:700,c:P.magenta});}
+    else DK.note(c,'Notice: you only see people who are still posting. Who tried the same thing and quietly stopped?',840,150,340,{s:18,to:[310,300]});
     return;}
   if(id==='build'){DK.frame(c,20,20,700,635);grid(c,44,60,652,580,S.alive,{win:S.yr>=5});T(c,'1,024 people start investing (each dot is one person)',44,48,{s:14,w:700});
     DK.frame(c,740,20,440,635);T(c,'Each year, a coin flip:',762,62,{s:17,w:700});T(c,'heads, they beat the market',762,92,{s:15,c:P.good,w:700});T(c,'tails, they stop posting',762,118,{s:15,c:P.muted,w:700});
@@ -83,7 +86,7 @@ function draw(c,S,id,X){const t=X.t;
       const sh=S.count==='all'?FUNDS.shareAll:FUNDS.shareOpen;T(c,S.count==='all'?'All 100, closed funds counted as not beating:':'Only funds still open after 10 years ('+FUNDS.open+'):',44,370,{s:17,w:700});
       T(c,DK.pct(sh)+' beat the market',44,430,{s:38,w:800,c:sh>.5?P.good:P.rjInk});
       PS.wrap(c,'Green beat the market over 10 years, red trailed it. Funds that did badly were more likely to close, so a list of survivors looks better than the real record.',44,480,790,{s:15,c:P.muted});}
-    DK.timeline(c,'Count the ones that closed',[['✈️','1943: Wald looks at the missing planes'],['📉','1976: first index mutual fund opens'],['😬','Raised $11.3 million of a $150 million goal'],['📊','SPIVA scorecards count closed funds'],['🗑️','Worst funds: 25% gone in 5 years (top: 7%)'],['📋','2024: 65% of big U.S. stock funds trailed the S&P 500'],['🧩','Hard part: an index fund falls when the market falls']],['S&P Dow Jones Indices, SPIVA 2024;','Morningstar (Bogle, 1976); AMS (Wald)']);return;}
+    DK.timeline(c,'Count the ones that closed',[['✈️','1943','Wald studies the planes that did not come back'],['📉','1976','First index fund: raised $11.3 million of a $150 million goal'],['📊','SPIVA','Scorecards count closed and merged funds'],['🗑️','Worst','25% of the worst funds gone within 5 years (best: 7%)'],['📋','2024','65% of big U.S. stock funds trailed the S&P 500'],['🧩','Hard part: an index fund falls when the market falls.']],['S&P Dow Jones Indices, SPIVA 2024;','Morningstar (Bogle, 1976); AMS (Wald)']);return;}
   if(id==='story'){DK.frame(c,20,20,1160,635);grid(c,60,40,640,600,S.alive||[...Array(N)].map((_,i)=>i%32===0),{win:true});plane(c,960,330,220,{holes:HOLES});}
 }
 const WC=[{v:'losers',l:'Funds that closed',x:40,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<12;i++){PS.rr(c,x+40+(i%4)*45,y+40+Math.floor(i/4)*50,34,38,5);c.fillStyle=i%3?(P.dark?'#3a3d44':'#d5d6d8'):'#1b7339';c.fill();}}},
