@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linked, or just luck? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202612011">
+<style>.story .frame{min-width:0}.story select{max-width:100%}.mini{border-collapse:collapse;margin-top:8px;font-size:14px}.mini th,.mini td{border:1px solid var(--line);padding:3px 8px;text-align:center}.mini th{font-weight:600;color:var(--muted)}</style>
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202612011"></script>
+<script>
+/* Raider MathLab · "Linked, or just luck?" (Dec 1, 2026). Patterns in data: how two lines built from coin flips can
+   look linked, what the correlation r measures, why searching many pairs guarantees fake matches (n(n-1)/2 pairs),
+   the week-to-week check, and the people in medicine who fight fake matches by naming what they test first.
+   Inspired by Tyler Vigen's Spurious Correlations and Beth and Frank Chance's Guess the Correlation applet;
+   everything here is our own build. */
+(function(){
+'use strict';
+const {clamp,lerp,esc}=PS.u,T=PS.text,P=PS.P;
+const L=20; /* 20 weeks of coin flips, so 21 points per line */
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function corr(a,b){const ma=mean(a),mb=mean(b);let sab=0,saa=0,sbb=0;for(let i=0;i<a.length;i++){const x=a[i]-ma,y=b[i]-mb;sab+=x*y;saa+=x*x;sbb+=y*y;}return saa&&sbb?sab/Math.sqrt(saa*sbb):0;}
+const r2=x=>(x<0?'−':'')+Math.abs(x).toFixed(2);
+function walk(R){const v=[0];for(let i=0;i<L;i++)v.push(v[i]+(R()<.5?1:-1));return v;}
+
+/* the opening chart: two coin-flip lines (found by a seeded search) that look linked */
+const OPEN=(()=>{for(let s=11;s<5000;s++){const R=PS.u.rnd(s),a=walk(R),b=walk(R),r=corr(a,b);if(r>.9&&Math.abs(a[L]-a[0])>=6)return{a,b,r};}})();
+/* a real link, as a model: noon temperature rises through spring; iced drinks sold follow it week to week */
+const REAL=(()=>{for(let s=3;s<5000;s++){const R=PS.u.rnd(s);const t=[48];for(let i=1;i<=2*L;i++)t.push(clamp(t[i-1]+(R()-.45)*12,25,95));
+  const d=t.map(x=>Math.round(20+2.2*x+(R()-.5)*14));if(corr(t.slice(0,L+1),d.slice(0,L+1))>.9&&corr(t.slice(L),d.slice(L))>.85)return{a:t,b:d};}})();
+
+const LBL=['Hoodies sold at the spirit store','Pizza slices in the lunch line','Tardies at first bell','Lost-and-found items','Points our team scored','Library books checked out','Minutes the bus ran late','Snow-day rumors in the group chat','Water bottles refilled','Spirit-week points','Cars in the student lot by 7:30','Raffle tickets sold','Students at open gym','Laptops in for repair','Cookies sold at the bake sale','Umbrellas in the front office','Free throws made at practice','Burritos sold at the café','Hot chocolate cups sold','Retakes requested','Copier jams','Hall passes signed','Posters on the activity board','Rides home from practice','Trivia-night teams','Tickets sold for the play','Gym shirts left in lockers','Packages at the front desk','Plants watered in the greenhouse','Robotics parts ordered','Laps run in PE','Recycling bins emptied','Chess-club games played','Choir rehearsal minutes','Band-room instruments signed out','Yearbook photos taken','Pencils sold at the bookstore','Students at the club fair','Kickball games at lunch','Visitors signed in at the desk'];
+const MEAS=['Blood pressure','Cholesterol','Heart rate','Sleep','Headaches','Weight','Mood','Energy','Blood sugar','Colds','Back pain','Memory','Stress','Appetite','Allergies','Heart attacks','Strokes','Hospital stays','Walking speed','Breathing'];
+const NAMED=15; /* "Heart attacks" is the measure named first */
+
+function fresh(){return{gut:null,A:[0],B:[0],coin:null,busy:false,dotT:0,dotsDone:false,
+  gr:null,pn:4,ptried:{4:1},pairsOK:false,sn:5,res:null,hist:{},best40:null,
+  tw:'fake',neww:{fake:null,real:null},tap:null,
+  wp:null,mode:'after',run:null,ranAfter:false,ranFirst:false,shelf:[],ST:{}};}
+const S=fresh();
+function reset(s){Object.assign(s,fresh());}
+
+/* ---------- drawing helpers ---------- */
+function frame(c,x,y,w,h){PS.card(c,x,y,w,h,{fill:P.card,r:10});}
+/* two lines over 20 weeks; each line stretched to its own height (the way feed charts do it) */
+function overlay(c,x,y,w,h,a,b,o){o=o||{};frame(c,x,y,w,h);const px=x+20,pw=w-40,py=y+(o.top||46),ph=h-(o.top||46)-28;
+  c.strokeStyle=P.grid;c.lineWidth=1;for(let i=0;i<=4;i++){c.beginPath();c.moveTo(px,py+ph*i/4);c.lineTo(px+pw,py+ph*i/4);c.stroke();}
+  const n=a.length-1,X=i=>px+pw*i/n,Yf=v=>{const lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo||1;return z=>py+ph-(z-lo)/sp*ph;};
+  const ya=Yf(a),yb=Yf(b),k=o.k==null?n:o.k;
+  PS.line(c,a.slice(0,k+1).map((v,i)=>[X(i),ya(v)]),P.blue,o.lw||3.5);PS.line(c,b.slice(0,k+1).map((v,i)=>[X(i),yb(v)]),P.orange,o.lw||3.5,[10,6]);
+  if(o.weeks!==false){T(c,'week 0',px,y+h-8,{s:12,c:P.muted});T(c,'week '+n,px+pw,y+h-8,{s:12,c:P.muted,a:'right'});}
+  const hd=o.head?28:0;if(o.head)T(c,o.head,x+16,y+28,{s:18,w:800});if(o.la){T(c,'— '+o.la,x+16,y+22+hd,{s:14,w:700,c:P.blue});}if(o.lb){T(c,'- - '+o.lb,x+16,y+40+hd,{s:14,w:700,c:P.orange});}}
+/* a symmetric chart for coin lines: up one for heads, down one for tails */
+function coinChart(c,x,y,w,h,A,B){frame(c,x,y,w,h);const px=x+50,pw=w-70,py=y+30,ph=h-70,ym=10,X=i=>px+pw*i/L,Y=v=>py+ph/2-clamp(v,-ym,ym)/ym*ph/2;
+  c.strokeStyle=P.grid;c.lineWidth=1;for(let v=-10;v<=10;v+=5){c.beginPath();c.moveTo(px,Y(v));c.lineTo(px+pw,Y(v));c.stroke();T(c,(v>0?'+':v<0?'−':'')+Math.abs(v),px-10,Y(v)+5,{s:12,a:'right',c:P.muted});}
+  c.strokeStyle=P.axis;c.lineWidth=1.5;c.beginPath();c.moveTo(px,Y(0));c.lineTo(px+pw,Y(0));c.stroke();
+  for(let i=0;i<=L;i+=5)T(c,'week '+i,X(i),y+h-14,{s:12,a:'center',c:P.muted});
+  if(A.length>1)PS.line(c,A.map((v,i)=>[X(i),Y(v)]),P.blue,3.5);if(B.length>1)PS.line(c,B.map((v,i)=>[X(i),Y(v)]),P.orange,3.5,[10,6]);
+  if(A.length)PS.dot(c,X(A.length-1),Y(A[A.length-1]),7,P.blue);if(B.length>1)PS.dot(c,X(B.length-1),Y(B[B.length-1]),7,P.orange);
+  return{X,Y};}
+function coin(c,x,y,rad,face,spin){const sq=Math.abs(Math.cos(spin*Math.PI*3));c.save();c.translate(x,y);c.scale(Math.max(.06,sq),1);
+  const g=c.createRadialGradient(-rad*.3,-rad*.3,rad*.1,0,0,rad);g.addColorStop(0,'#f6e3a1');g.addColorStop(1,'#b8892a');PS.dot(c,0,0,rad,null);c.fillStyle=g;c.beginPath();c.arc(0,0,rad,0,Math.PI*2);c.fill();
+  c.lineWidth=4;c.strokeStyle='#8a6418';c.stroke();c.beginPath();c.arc(0,0,rad*.8,0,Math.PI*2);c.lineWidth=2;c.stroke();
+  if(face&&sq>.3)T(c,face,0,rad*.32,{s:rad*.9/PS.K(),w:700,a:'center',c:'#6b4a0c'});c.restore();}
+/* scatterplot of pairs (x from a, y from b) with a fit line */
+const jit=i=>(((i*7919)%13)/13-.5)*.6;
+function scatter(c,x,y,w,h,a,b,o){o=o||{};frame(c,x,y,w,h);const tp=o.top||30,px=x+30,pw=w-60,py=y+tp,ph=h-tp-30;
+  const lo=v=>Math.min(...v),hi=v=>Math.max(...v),pad=(l,u)=>{const s=(u-l)||1;return[l-s*.08,u+s*.08];};const[ax0,ax1]=pad(lo(a),hi(a)),[by0,by1]=pad(lo(b),hi(b));
+  const X=v=>px+(v-ax0)/(ax1-ax0)*pw,Y=v=>py+ph-(v-by0)/(by1-by0)*ph;
+  c.strokeStyle=P.axis;c.lineWidth=1.5;c.beginPath();c.moveTo(px,py);c.lineTo(px,py+ph);c.lineTo(px+pw,py+ph);c.stroke();
+  if(o.fit){const ma=mean(a),mb=mean(b);let sxy=0,sxx=0;a.forEach((v,i)=>{sxy+=(v-ma)*(b[i]-mb);sxx+=(v-ma)*(v-ma);});const m=sxx?sxy/sxx:0;
+    c.save();c.beginPath();c.rect(px,py,pw,ph);c.clip();PS.line(c,[[X(ax0),Y(mb+m*(ax0-ma))],[X(ax1),Y(mb+m*(ax1-ma))]],P.rj,2.5,[8,6]);c.restore();}
+  if(!o.noDots)a.forEach((v,i)=>PS.dot(c,X(v+(o.jit?jit(i):0)),Y(b[i]+(o.jit?jit(i+5):0)),o.rad||7,o.col||P.violet,P.paper,1.5));
+  if(o.xl)T(c,o.xl,px+pw,py+ph+22,{s:13,a:'right',c:P.blue,w:700});if(o.yl){c.save();c.translate(px-12,py);c.rotate(-Math.PI/2);T(c,o.yl,0,0,{s:13,a:'right',c:P.orange,w:700});c.restore();}
+  return{X,Y};}
+function phone(c,x,y,w,h){PS.rr(c,x,y,w,h,38);c.fillStyle='#1b1b1e';c.fill();PS.rr(c,x+12,y+44,w-24,h-70,14);c.fillStyle=P.dark?'#202329':'#ffffff';c.fill();
+  PS.rr(c,x+w/2-50,y+16,100,16,8);c.fillStyle='#000';c.fill();PS.rr(c,x+w/2-60,y+h-18,120,6,3);c.fillStyle='#555';c.fill();}
+function feedPost(c,x,y,w,a,b,head,sub){T(c,'Trending',x+18,y+34,{s:13,c:P.muted,w:700});PS.wrap(c,head,x+18,y+70,w-36,{s:24,w:800,lh:1.15});
+  overlay(c,x+12,y+140,w-24,280,a,b,{la:sub[0],lb:sub[1],top:56});}
+/* pairs on a circle */
+function pairCircle(c,cxp,cyp,R,n,hl){const pts=[...Array(n)].map((_,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;return[cxp+R*Math.cos(t),cyp+R*Math.sin(t)];});
+  c.lineWidth=1.6;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){c.strokeStyle=hl===i?P.rj:PS.shade(P.violet.length===7?P.violet:'#6d4bd1',1,.45);c.beginPath();c.moveTo(...pts[i]);c.lineTo(...pts[j]);c.stroke();}
+  pts.forEach((p,i)=>{PS.dot(c,p[0],p[1],16,hl===i?P.rj:P.card,P.fg,2);T(c,String(i+1),p[0],p[1]+5,{s:13,w:700,a:'center',c:hl===i?'#fff':P.fg});});}
+/* a capsule pill icon */
+function pill(c,x,y,on){c.save();c.translate(x,y);PS.rr(c,-14,-6,28,12,6);c.fillStyle=on?'#e0a91b':(P.dark?'#3a3d44':'#d5d6d8');c.fill();c.strokeStyle=on?'#8a6418':P.line;c.lineWidth=1.2;c.stroke();
+  c.beginPath();c.moveTo(0,-6);c.lineTo(0,6);c.stroke();c.restore();}
+function shelfBox(c,x,y,col,lab){PS.rr(c,x,y,46,62,4);c.fillStyle=col;c.fill();c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=1;c.stroke();c.fillStyle='rgba(255,255,255,.85)';c.fillRect(x+6,y+14,34,16);if(lab)T(c,lab,x+23,y+52,{s:10,a:'center',c:'#fff',w:700});}
+
+/* ---------- the search ---------- */
+function search(S){const n=S.sn,R=Math.random;const W=[...Array(n)].map(()=>walk(R));const idx=[...LBL.keys()].sort(()=>R()-.5).slice(0,n);
+  const rs=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)rs.push({i,j,r:corr(W[i],W[j])});
+  const strong=rs.filter(q=>Math.abs(q.r)>=.8);const best=rs.slice().sort((p,q)=>Math.abs(q.r)-Math.abs(p.r))[0];
+  S.res={n,W,idx,rs,k:0,done:false,strong:strong.length,best};const ms=clamp(rs.length*9,900,3200);
+  S.busy=true;PS.anim(ms,t=>{S.res.k=Math.round(t*rs.length);},t=>t).then(()=>{S.res.k=rs.length;S.res.done=true;S.busy=false;S.hist[n]={pairs:rs.length,strong:strong.length};
+    if(n===40||(!S.best40&&n>=20))S.best40={a:W[best.i],b:W[best.j],la:LBL[idx[best.i]],lb:LBL[idx[best.j]],r:best.r};PS.ui();});}
+function headline(la,lb,r){return r>=0?`More ${la.toLowerCase()}, more ${lb.toLowerCase()}!`:`More ${la.toLowerCase()}, fewer ${lb.toLowerCase()}!`;}
+function againPair(S){if(S.tw==='real')return{a:REAL.a.slice(0,L+1),b:REAL.b.slice(0,L+1),la:'Noon temperature (a model)',lb:'Iced drinks sold at the café (a model)'};return fakePair(S);}
+function newWeeks(S){const fp=againPair(S);if(S.tw==='real'){S.neww.real={a:REAL.a,b:REAL.b};return;}
+  const ext=v=>{const o=v.slice();for(let i=0;i<L;i++)o.push(o[o.length-1]+(Math.random()<.5?1:-1));return o;};S.neww.fake={a:ext(fp.a),b:ext(fp.b)};}
+function fakePair(S){if(S.best40)return S.best40;return{a:OPEN.a,b:OPEN.b,la:'Pizza slices in the lunch line',lb:'Tardies at first bell',r:OPEN.r};}
+
+/* ---------- the trial in "Who is doing this" ---------- */
+function runTrial(S){if(S.busy)return;const tiles=MEAS.map(()=>Math.random()<1/20?1:0);const mode=S.mode;S.run={mode,tiles,k:0,out:null,box:0};S.busy=true;
+  PS.anim(1600,t=>{S.run.k=t*20;},t=>t).then(()=>{const wins=tiles.reduce((s,x)=>s+x,0);
+    if(mode==='after'){S.run.out=wins?'shelf':'none';if(wins)S.ranAfter=true;}else{S.run.out=tiles[NAMED]?'shelf1':'bin';S.ranFirst=true;}
+    return PS.anim(900,t=>{if(S.run)S.run.box=t;});}).then(()=>{S.busy=false;PS.ui();});}
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'flip',ch:1},{id:'dots',ch:2},{id:'guess',ch:2},{id:'pairs',ch:2},{id:'search',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function enter(S,id){const was=S.busy;S.busy=false;if(was){if(S.res&&!S.res.done)S.res=null;if(S.run&&!S.run.out)S.run=null;if(S.coin)S.coin.done=true;}
+  if(id==='guess'&&!S.gr){const tg=[[.9,.85,.95],[-.6,-.4,-.7],[.3,.15,.45]].map(o=>o[Math.floor(Math.random()*3)]);
+    S.gr={i:0,list:tg.sort(()=>Math.random()-.5).map(t=>{let a,b,r=0,g=0;do{a=[];b=[];for(let k=0;k<24;k++){const x=gauss(),e=gauss();a.push(x);b.push(t*x+Math.sqrt(1-t*t)*e);}r=corr(a,b);g++;}while(Math.abs(r-t)>.06&&g<200);return{a,b,r,guess:null};}),g:0};}
+}
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#16181c':'#eef0f2';c.fillRect(0,0,1200,675);phone(c,id==='gut'?120:390,20,420,640);
+    feedPost(c,(id==='gut'?120:390)+12,64,396,OPEN.a,OPEN.b,'More pizza, more tardies!',['Pizza slices in the lunch line','Tardies at first bell']);
+    if(id==='gut'){PS.card(c,600,90,560,470);T(c,'Twenty weeks. Two things.',630,140,{s:22,w:700});PS.wrap(c,'Could two lines match this well by pure luck, with nothing linking them at all?',630,186,500,{s:19});
+      if(S.gut){T(c,'You said:',630,330,{s:16,c:P.muted});PS.wrap(c,{never:'Almost never',some:'Sometimes',easy:'Easily, if someone checked enough lines'}[S.gut],630,368,500,{s:20,w:700,c:P.magenta});}}
+    return;}
+  if(id==='flip'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);PS.card(c,20,20,290,635);
+    const tgt=S.A.length<=L?'A':S.B.length<=L?'B':null;T(c,tgt?'Line '+tgt:'Both lines built',165,64,{s:20,w:700,a:'center',c:tgt==='B'?P.orange:P.blue});
+    const cn=S.coin;coin(c,165,210,82,cn?(cn.h?'H':'T'):'H',cn&&!cn.done?cn.spin:0);
+    if(cn&&cn.done){T(c,cn.h?'Heads':'Tails',165,340,{s:24,w:700,a:'center'});PS.arrow(c,165,cn.h?430:380,165,cn.h?380:430,{c:cn.h?P.good:P.rj,lw:4,h:16});T(c,cn.h?'up one':'down one',165,470,{s:17,a:'center',c:cn.h?P.good:P.rjInk,w:700});}
+    T(c,'Heads: up one',40,560,{s:15,c:P.good,w:700});T(c,'Tails: down one',40,590,{s:15,c:P.rjInk,w:700});T(c,'Flips: '+(S.A.length-1+Math.max(0,S.B.length-1))+' of 40',40,630,{s:15,c:P.muted});
+    coinChart(c,330,20,850,635,S.A,S.B);T(c,'— Line A',1040,46,{s:15,w:700,c:P.blue,a:'right'});T(c,'- - Line B',1160,46,{s:15,w:700,c:P.orange,a:'right'});return;}
+  if(id==='dots'){const a=S.A,b=S.B,k=S.dotT;coinChart(c,20,20,560,635,a,b);T(c,'— A',490,44,{s:14,w:700,c:P.blue,a:'right'});T(c,'- - B',560,44,{s:14,w:700,c:P.orange,a:'right'});
+    const sp=scatter(c,610,20,570,635,a,b,{noDots:true,fit:S.dotsDone,top:84,xl:'Line A that week →',yl:'Line B that week →'});
+    const px=70,pw=490,py=50,ph=565,Xl=i=>px+pw*i/L,Yl=v=>py+ph/2-clamp(v,-10,10)/10*ph/2;
+    if(k>0){for(let i=0;i<=L;i++){const d=clamp(k*1.6-i/L*.6,0,1),tx=sp.X(a[i]+jit(i)),ty=sp.Y(b[i]+jit(i+5));
+      if(d<1){PS.dot(c,lerp(Xl(i),tx,d),lerp(Yl(a[i]),ty,d),6,P.blue);PS.dot(c,lerp(Xl(i),tx,d),lerp(Yl(b[i]),ty,d),6,P.orange);}
+      else PS.dot(c,tx,ty,8,P.violet,P.paper,1.5);}}
+    else T(c,'Each week becomes one dot',895,330,{s:18,a:'center',c:P.muted});
+    if(S.dotsDone){const r=corr(a,b);T(c,'r = '+r2(r),895,74,{s:30,w:700,a:'center',math:true,c:P.rjInk});}
+    return;}
+  if(id==='guess'){const g=S.gr,q=g.list[g.i];scatter(c,20,20,640,635,q.a,q.b,{rad:8,fit:q.guess!=null});
+    PS.card(c,680,20,500,635);T(c,'Round '+(g.i+1)+' of 3',710,66,{s:20,w:700});
+    const lx=710,lw=440,ly=200,LX=v=>lx+(v+1)/2*lw;c.strokeStyle=P.axis;c.lineWidth=3;c.beginPath();c.moveTo(lx,ly);c.lineTo(lx+lw,ly);c.stroke();
+    [-1,-.5,0,.5,1].forEach(v=>{c.beginPath();c.moveTo(LX(v),ly-8);c.lineTo(LX(v),ly+8);c.stroke();T(c,r2(v).replace('.00',''),LX(v),ly+32,{s:14,a:'center',c:P.muted});});
+    T(c,'opposite',lx,ly-24,{s:13,c:P.muted});T(c,'no pattern',LX(0),ly-24,{s:13,c:P.muted,a:'center'});T(c,'together',lx+lw,ly-24,{s:13,c:P.muted,a:'right'});
+    const gv=q.guess!=null?q.guess:S.gs!=null?S.gs:0;PS.dot(c,LX(gv),ly,11,P.magenta,P.paper,2);T(c,'you',LX(gv),ly+60,{s:14,w:700,a:'center',c:P.magenta});
+    if(q.guess!=null){PS.dot(c,LX(q.r),ly,11,P.good,P.paper,2);T(c,'real',LX(q.r),ly+80,{s:14,w:700,a:'center',c:P.good});
+      T(c,'real r = '+r2(q.r),710,340,{s:24,w:700,math:true});T(c,'off by '+Math.abs(q.r-q.guess).toFixed(2),710,380,{s:18,c:P.muted});}
+    g.list.forEach((z,i)=>{if(z.guess!=null)T(c,`Round ${i+1}: you ${r2(z.guess)}, real ${r2(z.r)}`,710,470+i*34,{s:16});});
+    T(c,'Inspired by Beth and Frank Chance’s “Guess the Correlation”',710,630,{s:12,c:P.muted});return;}
+  if(id==='pairs'){PS.card(c,20,20,640,635);pairCircle(c,340,345,250,S.pn,S.hlp==null?null:S.hlp%S.pn);
+    const pr=S.pn*(S.pn-1)/2;T(c,S.pn+' lines → '+pr+' pairs',340,64,{s:22,w:700,a:'center'});
+    PS.card(c,680,20,500,635);T(c,'Lines you tried',710,66,{s:18,w:700});T(c,'lines',710,104,{s:14,c:P.muted});T(c,'pairs',830,104,{s:14,c:P.muted});
+    Object.keys(S.ptried).map(Number).sort((a,b)=>a-b).forEach((n,i)=>{T(c,String(n),710,138+i*32,{s:18,w:700});T(c,String(n*(n-1)/2),830,138+i*32,{s:18});});
+    if(S.pairsOK){PS.card(c,700,470,460,160,{fill:P.card2});T(c,'pairs = n × (n − 1) ÷ 2',930,520,{s:24,w:700,a:'center',math:true});T(c,'20 × 19 ÷ 2 = 190',930,566,{s:22,a:'center',math:true,c:P.good});
+      T(c,'each line pairs with every other line once',930,604,{s:14,a:'center',c:P.muted});}
+    return;}
+  if(id==='search'){const R=S.res;frame(c,20,20,600,320);T(c,R?R.n+' coin-flip lines, each with a school label':'Set how many lines, then search',40,48,{s:15,w:700});
+    if(R){const n=R.n,cols=Math.ceil(Math.sqrt(n*1.9)),rows=Math.ceil(n/cols),cw=560/cols,ch=260/rows;const cur=R.done?R.best:R.rs[Math.min(R.k,R.rs.length-1)];
+      R.W.forEach((w,i)=>{const x=40+(i%cols)*cw,y=64+Math.floor(i/cols)*ch,on=cur&&(cur.i===i||cur.j===i);const lo=Math.min(...w),hi=Math.max(...w),sp=hi-lo||1;
+        PS.rr(c,x+2,y+2,cw-4,ch-4,4);c.fillStyle=on?(cur.i===i?PS.shade('#1b5fc4',1,.18):PS.shade('#b45309',1,.18)):P.card2;c.fill();
+        PS.line(c,w.map((v,k)=>[x+6+(cw-12)*k/L,y+ch-8-(v-lo)/sp*(ch-16)]),on?(cur.i===i?P.blue:P.orange):P.ghost,on?2.4:1.3);});}
+    frame(c,640,20,540,320);T(c,'Every pair’s r',660,48,{s:15,w:700});const hx=670,hw=490,hy=300,hh=220,bin=v=>clamp(Math.floor((v+1)*10),0,19);
+    c.fillStyle=PS.shade('#c8102e',1,.12);c.fillRect(hx,hy-hh,hw*.1,hh);c.fillRect(hx+hw*.9,hy-hh,hw*.1,hh);
+    if(R){const cnt=Array(20).fill(0);R.rs.slice(0,R.k).forEach(q=>cnt[bin(q.r)]++);const mx=Math.max(8,...cnt);cnt.forEach((v,i)=>{const h=v/mx*hh;c.fillStyle=i<2||i>17?P.rj:P.violet;c.fillRect(hx+i*hw/20+2,hy-h,hw/20-4,h);});}
+    c.strokeStyle=P.axis;c.lineWidth=1.5;c.beginPath();c.moveTo(hx,hy);c.lineTo(hx+hw,hy);c.stroke();[-1,-.5,0,.5,1].forEach(v=>T(c,r2(v).replace('.00',''),hx+(v+1)/2*hw,hy+22,{s:13,a:'center',c:P.muted}));
+    T(c,'strong',hx+hw*.05,hy-hh+18,{s:12,a:'center',c:P.rjInk,w:700});T(c,'strong',hx+hw*.95,hy-hh+18,{s:12,a:'center',c:P.rjInk,w:700});
+    if(R){const sm=R.rs.slice(0,R.k).filter(q=>Math.abs(q.r)>=.8).length;T(c,`pairs checked ${R.k} of ${R.rs.length} · strong matches ${sm}`,1160,48,{s:14,a:'right',w:700,c:sm?P.rjInk:P.fg});}
+    if(R&&R.done){const b=R.best;overlay(c,20,356,1160,300,R.W[b.i],R.W[b.j],{head:headline(LBL[R.idx[b.i]],LBL[R.idx[b.j]],b.r),la:LBL[R.idx[b.i]],lb:LBL[R.idx[b.j]],top:84});
+      T(c,'r = '+r2(b.r)+' · both made by coin flips',1160,384,{s:14,a:'right',c:P.muted});}
+    else{frame(c,20,356,1160,300);PS.wrap(c,'The strongest match will show up here, with its labels, the way it would look in your feed.',60,500,1080,{s:17,c:P.muted});}
+    return;}
+  if(id==='again'){const fp=againPair(S),nw=S.neww[S.tw],A=nw?nw.a:fp.a,B=nw?nw.b:fp.b,n=A.length-1;
+    frame(c,20,20,1160,470);const px=50,pw=1100,py=96,ph=360,X=i=>px+pw*i/(2*L),f=v=>{const lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo||1;return z=>py+ph-(z-lo)/sp*ph;},ya=f(A),yb=f(B);
+    c.fillStyle=P.dark?'rgba(110,168,255,.08)':'rgba(27,95,196,.06)';c.fillRect(X(L),py-14,pw/2,ph+28);
+    c.strokeStyle=P.grid;c.lineWidth=1;for(let i=0;i<=4;i++){c.beginPath();c.moveTo(px,py+ph*i/4);c.lineTo(px+pw,py+ph*i/4);c.stroke();}
+    c.setLineDash([6,6]);c.strokeStyle=P.axis;c.beginPath();c.moveTo(X(L),py-24);c.lineTo(X(L),py+ph+14);c.stroke();c.setLineDash([]);
+    PS.line(c,A.map((v,i)=>[X(i),ya(v)]),P.blue,3.5);PS.line(c,B.map((v,i)=>[X(i),yb(v)]),P.orange,3.5,[10,6]);
+    T(c,'— '+fp.la,40,46,{s:14,w:700,c:P.blue});T(c,'- - '+fp.lb,1160,46,{s:14,w:700,c:P.orange,a:'right'});
+    T(c,'where the match was found',X(L/2),py-24,{s:14,a:'center',c:P.muted,w:700});T(c,nw?'20 new weeks':'20 new weeks: not yet',X(1.5*L),py-24,{s:14,a:'center',c:P.muted,w:700});
+    T(c,'week 0',px,py+ph+34,{s:12,c:P.muted});T(c,'week 20',X(L),py+ph+34,{s:12,a:'center',c:P.muted});T(c,'week 40',px+pw,py+ph+34,{s:12,a:'right',c:P.muted});
+    const r1=corr(A.slice(0,L+1),B.slice(0,L+1));PS.card(c,20,506,570,150);T(c,'Weeks 0 to 20',44,546,{s:16,c:P.muted,w:700});T(c,'r = '+r2(r1),44,610,{s:40,w:700,math:true});
+    PS.card(c,610,506,570,150);T(c,'20 new weeks',634,546,{s:16,c:P.muted,w:700});
+    if(nw){const r2n=corr(A.slice(L),B.slice(L)),held=Math.abs(r2n)>=.8&&Math.sign(r2n)===Math.sign(r1);T(c,'r = '+r2(r2n),634,610,{s:40,w:700,math:true,c:held?P.good:P.rjInk});T(c,held?(S.tw==='fake'?'held, by luck this time':'it holds'):'the match fell apart',1156,610,{s:17,w:700,a:'right',c:held?P.good:P.rjInk});}
+    else T(c,'?',634,610,{s:40,w:700,c:P.muted});
+    return;}
+  if(id==='who'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);const run=S.run;
+    if(!S.wp){T(c,'A pill that does nothing is checked on 20 health measures.',40,60,{s:19,w:700});T(c,'About how many look like a win by luck alone?',40,92,{s:17});
+      WCARDS.forEach(cd=>{PS.card(c,cd.x,cd.y,cd.w,cd.h,{fill:P.card});for(let i=0;i<20;i++){const x=cd.x+22+(i%5)*44,y=cd.y+24+Math.floor(i/5)*44;PS.rr(c,x,y,36,36,6);c.fillStyle=cd.lit.includes(i)?'#e0a91b':(P.dark?'#353840':'#e2e3e5');c.fill();}
+        T(c,cd.l,cd.x+cd.w/2,cd.y+cd.h-18,{s:17,w:700,a:'center'});});
+      if(Math.sin(t*4)>-.2)T(c,'tap a picture',440,450,{s:15,a:'center',c:P.muted});}
+    else{T(c,'A pill that does nothing, checked on 20 measures',40,46,{s:16,w:700});
+      MEAS.forEach((m,i)=>{const x=30+(i%5)*104,y=62+Math.floor(i/5)*62,shown=run&&run.k>i,win=shown&&run.tiles[i];const named=(run?run.mode:S.mode)==='first'&&i===NAMED;
+        const look=run&&run.mode==='first'&&i!==NAMED&&shown;PS.rr(c,x,y,96,54,8);c.fillStyle=win&&!look?'#e0a91b':shown?(P.dark?'#2b2e35':'#e6e7e9'):P.card;c.fill();
+        c.lineWidth=named?4:1.2;c.strokeStyle=named?P.rj:P.line;c.stroke();PS.wrap(c,m,x+48,y+24,88,{s:12,a:'center',w:named?700:500,c:look?P.muted:(win?'#3a2a00':P.fg),lh:1.15});
+        if(shown&&!look)T(c,win?'luck win':'no change',x+48,y+48,{s:10.5,a:'center',c:win?'#3a2a00':P.muted,w:700});});
+      /* the pharmacy shelf */
+      const sx=570;PS.card(c,sx,50,290,256,{fill:P.dark?'#23262c':'#f3efe8'});T(c,'Pharmacy shelf',sx+145,74,{s:14,w:700,a:'center'});
+      [0,1,2].forEach(r=>{c.fillStyle=P.dark?'#5a4a36':'#a07a4e';c.fillRect(sx+12,140+r*70,266,7);});
+      ['#2e7d6b','#3a6fb0','#8a4f9e','#c0662a','#2e7d6b','#5a7d2e'].forEach((col,i)=>shelfBox(c,sx+24+(i%3)*84,78+Math.floor(i/3)*70,col,'tested'));
+      if(run&&run.out){const k=run.box;if(run.out==='shelf'||run.out==='shelf1')shelfBox(c,lerp(470,sx+120,k),lerp(40,218,k),'#7d7d84','new');
+        else if(run.out==='bin'){PS.rr(c,590,316,260,46,8);c.fillStyle=P.card2;c.fill();c.strokeStyle=P.line;c.lineWidth=1.5;c.stroke();T(c,'not approved',665,346,{s:13,a:'center',c:P.muted,w:700});shelfBox(c,lerp(470,780,k),lerp(40,296,k),'#7d7d84','new');}
+        const hl=run.out==='shelf'?`“New pill helps ${MEAS[run.tiles.indexOf(1)].toLowerCase()}!”`:run.out==='none'?'No luck win this time. Run it again.':run.out==='bin'?'Heart attacks: no change. Not approved.':'Luck hit the named measure (1 in 20). Test it again.';
+        PS.card(c,30,316,520,46,{fill:run.out==='shelf'?'#fff4d0':P.card2});T(c,hl,290,346,{s:16,w:800,a:'center',c:run.out==='shelf'?'#5a3d00':P.fg});}
+      /* the real trials, once both ways have run */
+      if(S.ranAfter&&S.ranFirst){PS.card(c,30,376,830,280);T(c,'Big U.S. heart trials of drugs and supplements',50,406,{s:15,w:700});
+        T(c,'Before 2000',50,456,{s:14,c:P.muted,w:700});for(let i=0;i<30;i++)pill(c,72+(i%15)*36,486+Math.floor(i/15)*28,i<17);
+        T(c,'After 2000: measure named first',50,566,{s:14,c:P.muted,w:700});for(let i=0;i<25;i++)pill(c,72+(i%15)*36,596+Math.floor(i/15)*28,i<2);
+        T(c,'gold = showed a win',840,406,{s:13,a:'right',c:P.muted});}}
+    /* the icon timeline */
+    const x=880;PS.card(c,x,20,300,635);T(c,'Name it first',x+18,56,{s:18,w:700});
+    const rows=[['🏛️','2000: a public list of trials'],['📝','2005: say it before patient one'],['📉','Luck wins fade in big trials'],['🦠','2020: RECOVERY names one: deaths'],['💊','A cheap steroid cuts deaths'],['🌍','About 1 million lives (estimate)'],['🚫','Two hyped drugs: no help'],['⚠️','Hard part: 58 of 67 still switched']];
+    rows.forEach(([i,s],k)=>{const y=104+k*58;T(c,i,x+34,y,{s:22,a:'center'});PS.wrap(c,s,x+60,y-4,226,{s:14,w:600,lh:1.2});});
+    ['Kaplan & Irvin, PLOS ONE 2015; NLM;','RECOVERY (Oxford); NHS England 2021;','COMPare, Trials 2019'].forEach((s,k)=>T(c,s,x+18,598+k*17,{s:11,c:P.muted}));return;}
+  if(id==='story'){const fp=fakePair(S);overlay(c,40,40,1120,595,fp.a,fp.b,{la:fp.la,lb:fp.lb,top:64});}
+}
+const WCARDS=[{v:'0',l:'None',lit:[],x:40,y:150,w:250,h:250},{v:'1',l:'About 1',lit:[7],x:315,y:150,w:250,h:250},{v:'10',l:'About 10',lit:[0,2,5,7,8,11,13,14,17,19],x:590,y:150,w:250,h:250}];
+
+function ui(S,id){switch(id){
+  case 'look':return{cap:'A chart like this shows up in your feed.',sub:'<p>For 20 weeks, two numbers at a school went up and down together: pizza slices sold and tardies at first bell. The lines almost sit on top of each other.</p><p>Does pizza make people late? Before you decide, find out how easily a match like this can happen.</p>',ok:true,room:'<b>In class:</b> what are three explanations for a chart like this?'};
+  case 'gut':return{cap:S.gut?'Hold that thought. You are about to test it.':'Your gut: could this be pure luck?',sub:S.gut?'Next, build two lines yourself with a coin.':'Pick one.',ctl:PS.picks('gut',[['never','Almost never'],['some','Sometimes'],['easy','Easily, if someone checked enough lines']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> vote with hands before anyone flips a coin.'};
+  case 'flip':{const a=S.A.length>L,b=S.B.length>L;return{cap:b?'Two lines, and nothing connects them but chance.':'Build two lines out of coin flips.',
+    sub:PS.miss([['Flip a coin 20 times to build line A (heads: up one, tails: down one).',a],['Flip 20 more times to build line B.',b]])+(b?`<p style="margin-top:10px">Look at your two lines. Do they ever seem to move together? Nothing links them: every step was a separate coin flip.</p>`:''),
+    ctl:b?'':`<button class="btn primary" data-act="flip" data-v="1" ${S.busy?'disabled':''}>Flip once</button> <button class="btn" data-act="flip" data-v="5" ${S.busy?'disabled':''}>Flip 5 times</button>`,ok:b,room:'<b>In class:</b> everyone builds two lines. Hold up your screens: whose lines match best?'};}
+  case 'dots':{const r=corr(S.A,S.B);return{cap:S.dotsDone?`Your two lines: r = ${r2(r)}`:'Turn the two lines into one picture.',
+    sub:S.dotsDone?`<p>Each week became one dot: across for line A, up for line B. The <span class="term">correlation coefficient</span>, <b>r</b>, measures how tightly the dots hug a straight line.</p><p>r near 1: they rise together<br>r near −1: one rises while the other falls<br>r near 0: no straight-line pattern</p><p>Yours is ${r2(r)}, from coins alone.</p>`:'<p>Each week has a value on line A and a value on line B. Put them together as one dot.</p>',
+    ctl:S.dotsDone?'':`<button class="btn primary" data-act="dots" ${S.busy?'disabled':''}>Make the dots</button>`,ok:S.dotsDone,room:'<b>In class:</b> compare r across the room. What is the biggest one anyone got?'};}
+  case 'guess':{const g=S.gr,q=g.list[g.i],all=g.list.every(z=>z.guess!=null);return{cap:all?'You can read r from a picture now.':'Guess the r.',
+    sub:all?`<p>Your average miss: ${(g.list.reduce((s,z)=>s+Math.abs(z.r-z.guess),0)/3).toFixed(2)}. Dots that hug a tight line give r near 1 or −1; a round cloud gives r near 0.</p>`:(q.guess!=null?`<p>Off by ${Math.abs(q.r-q.guess).toFixed(2)}. Press Next round.</p>`:'<p>Look at the cloud of dots. Drag to your guess for r, then check it.</p>'),
+    ctl:all?'':(q.guess==null?PS.slider('gs','Your guess for r',-1,1,.05,S.gs!=null?S.gs:0,r2(S.gs!=null?S.gs:0))+`<button class="btn primary" data-act="check">Check my guess</button>`:`<button class="btn primary" data-act="nextr">Next round</button>`),ok:all,
+    room:'<b>In class:</b> play in pairs. Who misses by less over three rounds? <span class="muted">Inspired by <a href="https://www.rossmanchance.com/applets/2021/guesscorrelation/GuessCorrelation.html" target="_blank" rel="noopener">Guess the Correlation ↗</a> by Beth and Frank Chance.</span>'};}
+  case 'pairs':return{cap:S.pairsOK?'With many lines, the pairs pile up fast.':'How many pairs can you check?',
+    sub:S.pairsOK?'<p>Every line pairs with every other line once: n × (n − 1) ÷ 2. Twenty lines make 190 chances for a coin-flip match.</p>':`<p>Drag the slider. Each line connects to every other line, and each connection is one pair someone could check for a match.</p>${PS.ask('pa','How many pairs do 20 lines make?','paIn','Check',80)}`,
+    ctl:PS.slider('pn','Lines',2,10,1,S.pn,S.pn),ok:S.pairsOK,room:'<b>In class:</b> 30 students all shake hands once. How many handshakes?'};
+  case 'search':{const h=S.hist,d5=!!h[5],d40=!!h[40];return{cap:d40?'Search enough pairs, and strong matches are guaranteed.':'Test it: search every pair for a match.',
+    sub:PS.miss([['Search with 5 lines.',d5],['Search with 40 lines.',d40]])+(Object.keys(h).length?`<table class="mini"><tr><th>lines</th><th>pairs</th><th>strong matches</th></tr>${Object.keys(h).map(Number).sort((a,b)=>a-b).map(n=>`<tr><td>${n}</td><td>${h[n].pairs}</td><td>${h[n].strong}</td></tr>`).join('')}</table>`:'')+(d40?'<p>A strong match means r of at least 0.8 or at most −0.8. Coin-flip lines like these give one about once every 12 pairs. Check 780 pairs and you get dozens of headlines, with nothing behind any of them.</p>':''),
+    ctl:PS.slider('sn','Lines to search',3,40,1,S.sn,S.sn)+`<button class="btn primary" data-act="search" ${S.busy?'disabled':''}>Search every pair</button>`,ok:d5&&d40,room:'<b>In class:</b> read the strongest headline out loud. Would people share it? <span class="muted">Inspired by <a href="https://www.tylervigen.com/spurious-correlations" target="_blank" rel="noopener">Spurious Correlations ↗</a> by Tyler Vigen.</span>'};}
+  case 'again':{const done=!!(S.neww.fake&&S.neww.real),nf=S.neww.fake,luck=nf&&(()=>{const q=corr(nf.a.slice(L),nf.b.slice(L));return Math.abs(q)>=.8&&Math.sign(q)===Math.sign(corr(nf.a.slice(0,L+1),nf.b.slice(0,L+1)));})();return{cap:S.tap==='both'?'Ask how many they checked, and test it on new data.':'Think again: does the match hold up on new weeks?',
+    sub:PS.miss([['Add 20 new weeks to your fake match.',!!S.neww.fake],['Now add 20 new weeks to a real link (a model): noon temperature and iced drinks.',!!S.neww.real]])+(luck&&S.tw==='fake'?'<p>This time the new weeks matched too, by luck: the same 1 in 12 odds as before. Add new weeks again and watch.</p>':'')+(done?`<p>The fake match was found by searching, so its new weeks are new coin flips, and the match usually falls apart. The real link keeps holding, because something real connects the two: on hot days people buy cold drinks.</p><p>What should you ask before you believe a “linked” headline?</p>${PS.picks('tap',[['r','Is r above 0.8?'],['both','How many things did they check, and does it hold up on new data?'],['chart','Does the chart look convincing?']],S.tap)}`:''),
+    ctl:PS.picks('tw',[['fake','Your fake match'],['real','A real link (model)']],S.tw)+`<button class="btn primary" data-act="neww">${S.neww[S.tw]&&S.tw==='fake'?'Flip 20 new weeks again':'Add 20 new weeks'}</button>`,ok:S.tap==='both',room:'<b>In class:</b> even a real link needs another question: which one causes which?'};}
+  case 'who':{const prd=S.wp;return{cap:!prd?'Who is doing this: people who test medicines.':S.ranAfter&&S.ranFirst?'Naming it first turns luck wins into “no change.”':'Run the trial both ways.',
+    sub:!prd?'<p>Tap a picture: a pill that does nothing is checked on 20 measures, and each one has about a 1 in 20 chance of looking like a win by luck.</p>':
+      PS.miss([['Run it checking everything after, until a luck win shows up.',S.ranAfter],['Run it naming one measure first: heart attacks.',S.ranFirst]])+(S.ranAfter&&S.ranFirst?`<p>In 2000 the U.S. opened a public list of trials, ClinicalTrials.gov, and since 2005 top journals require a trial to be listed, with its main measure, before the first patient joins. In big U.S. heart trials of drugs and supplements, wins fell from 17 of 30 before 2000 to 2 of 25 after. The authors call that a link, not proof: heart care also got better.</p><p>Naming it first also finds what really works. In 2020 the RECOVERY trial named one measure, deaths, and found a cheap steroid, dexamethasone, that cut deaths in the sickest COVID-19 patients by up to a third.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.ox.ac.uk/node/6088541" target="_blank" rel="noopener">Oxford: the team behind RECOVERY ↗</a> · <a href="https://www.england.nhs.uk/2021/03/covid-treatment-developed-in-the-nhs-saves-a-million-lives/" target="_blank" rel="noopener">NHS England: a million lives ↗</a> · <a href="https://www.scientificamerican.com/article/15-year-old-transparency-effort-seems-to-curb-dubious-biomedical-findings/" target="_blank" rel="noopener">Scientific American: the trial registry effect ↗</a></p>`:''),
+    ctl:!prd?PS.picks('wp',WCARDS.map(c=>[c.v,c.l]),S.wp):PS.picks('mode',[['after','Check everything after'],['first','Name one first']],S.mode)+`<button class="btn primary" data-act="run" ${S.busy?'disabled':''}>Run the trial</button>`,
+    ok:S.ranAfter&&S.ranFirst,next:'Tell the story',room:'<b>In class:</b> why would a company want to check everything after?'};}
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+
+function act(S,a,v){
+  if(a==='gut')S.gut=v;
+  else if(a==='flip'){flipN(S,+v);return false;}
+  else if(a==='dots'){if(S.busy)return false;S.busy=true;PS.anim(1800,t=>{S.dotT=t;},t=>t).then(()=>{S.dotT=1;S.dotsDone=true;S.busy=false;PS.ui();});}
+  else if(a==='check'){const q=S.gr.list[S.gr.i];q.guess=S.gs!=null?S.gs:0;}
+  else if(a==='nextr'){if(S.gr.i<2)S.gr.i++;S.gs=0;}
+  else if(a==='search'){if(!S.busy)search(S);}
+  else if(a==='tw'){S.tw=v;}
+  else if(a==='neww'){newWeeks(S);}
+  else if(a==='tap')S.tap=v;
+  else if(a==='wp')S.wp=v;
+  else if(a==='mode'){if(!S.busy){S.mode=v;S.run=null;}}
+  else if(a==='run'){runTrial(S);}
+}
+async function flipN(S,k){if(S.busy)return;S.busy=true;PS.ui();const g=PS.gen();
+  for(let i=0;i<k;i++){const tgt=S.A.length<=L?'A':S.B.length<=L?'B':null;if(!tgt)break;const h=Math.random()<.5;S.coin={h,spin:0,done:false};
+    await PS.anim(k>1?220:420,t=>{S.coin.spin=t;});if(PS.gen()!==g)return;const arr=S[tgt];arr.push(arr[arr.length-1]+(h?1:-1));S.coin.done=true;if(k>1)await PS.wait(90);if(PS.gen()!==g)return;}
+  S.busy=false;PS.ui();}
+function input(S,el){const set=(id,txt)=>{const n=document.getElementById(id+'V');if(n)n.textContent=txt;};
+  if(el.id==='gs'){S.gs=+el.value;set('gs',r2(S.gs));return false;}
+  if(el.id==='pn'){S.pn=+el.value;S.ptried[S.pn]=1;set('pn',S.pn);return false;}
+  if(el.id==='sn'){S.sn=+el.value;set('sn',S.sn);return false;}return false;}
+function submit(S,f,num){if(f==='pa'){const n=num('paIn');if(n===190){S.pairsOK=true;return true;}
+  PS.fb('paIn',n===380?'Close: 20 × 19 counts every pair twice (A with B and B with A). Halve it.':n===400?'A line can’t pair with itself, so each line has 19 partners, not 20. And each pair gets counted twice.':n===20||n===19?'That is how many partners one line has. Every line has that many: try the slider and look at the table.':'Each of the 20 lines pairs with 19 others. That counts every pair twice, so divide by 2.');return false;}}
+function down(S,p,id){if(id==='who'&&!S.wp){const c=WCARDS.find(c=>p.x>=c.x&&p.x<=c.x+c.w&&p.y>=c.y&&p.y<=c.y+c.h);if(c){S.wp=c.v;PS.ui();return false;}}return false;}
+function hover(S,p,id){if(id==='who'&&!S.wp&&WCARDS.some(c=>p.x>=c.x&&p.x<=c.x+c.w&&p.y>=c.y&&p.y<=c.y+c.h))return 'point';return '';}
+function afterUi(S,id){if(id==='who'&&S.wp){const n=document.querySelector('.panel .cap');if(n&&!S.ranAfter&&!S.ranFirst&&!S.run){const m={'0':'Not quite: with 20 measures, luck usually finds one.','1':'Right: 20 measures × 1 in 20 = about 1 luck win.','10':'Too many: each measure has only a 1 in 20 chance.'}[S.wp];
+  const s=document.querySelector('.panel .sub');if(s)s.insertAdjacentHTML('afterbegin',`<p><b>${m}</b> Now run it.</p>`);}}}
+
+PS.run({id:'linked',title:'Linked, or just luck?',short:'Linked or luck',minutes:15,
+  tag:'Patterns in data · story version',
+  partOf:'<p>Part of <a href="index.html">Patterns</a>: story pages with the same arc (notice it, build it, find the rule, test it, think again, who is doing this, tell the story). It supplements your lesson; it does not replace it.</p>',
+  eyebrow:'Correlation, the correlation coefficient r and counting pairs · Statistics · AP Statistics · Algebra 1',
+  pic:'A feed post linking pizza and tardies, a coin building two lines, a scatterplot with r, a search of every pair of coin-flip lines, week-to-week changes, and a medicine trial run two ways.',
+  chapters:['Notice','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,enter,draw,ui,act,input,submit,down,hover,afterUi,
+  help:[{ask:'Nothing to do yet. Look at the chart, then press Next.',another:'The blue line is pizza slices each week; the orange dashed line is tardies. They rise and fall together.'},
+   {ask:'Pick how often you think two lines could match this well by luck.',another:'Imagine two people each flipping a coin 20 times and drawing a line. Could their lines ever look alike?'},
+   {ask:'Press Flip until line A reaches week 20, then keep flipping for line B.',another:'Heads moves the line up one; tails moves it down one. Flip 5 times goes faster.'},
+   {ask:'Press “Make the dots,” then read r.',another:'Week 3 becomes one dot: across to line A’s value in week 3, up to line B’s value in week 3. r tells how close the dots sit to a straight line.'},
+   {ask:'Drag the slider to your guess for r, press Check, and play three rounds.',another:'A tight uphill band is near 1, a tight downhill band near −1, a round blob near 0.'},
+   {ask:'Drag the slider, watch the pairs grow, then type the pairs for 20 lines.',another:'Each of 20 lines has 19 partners: 20 × 19. But that counts A–B and B–A, so divide by 2.'},
+   {ask:'Search with 5 lines, then set the slider to 40 and search again.',another:'Every pair of lines gets its own r. The red bars at the ends are strong matches. Compare how many show up with 5 lines and with 40.'},
+   {ask:'Add 20 new weeks to your fake match, then to the real link, then answer the question.',another:'Your fake match was picked out of 780 pairs. The new weeks are new coin flips, so the match has to hold up on its own.'},
+   {ask:'Tap a picture to predict, then run the trial both ways.',another:'20 measures × a 1 in 20 chance each = about 1 luck win. Naming one measure first means only that one counts.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the coins, r, how many pairs, the closer look, and how medicine uses this.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{phone(c,420,30,360,615);},html:S=>`When I saw “More pizza, more tardies,” I thought a match like that by luck would happen ${PS.sel('s_gut',['almost never','sometimes','easily, if someone checked enough lines'])}.`},
+    {name:'The coins',draw:c=>{coinChart(c,40,40,1120,595,S.A.length>L?S.A:OPEN.a,S.B.length>L?S.B:OPEN.b);},html:S=>`I built two lines from coin flips. Their correlation was r = ${PS.num('s_r')}, even though ${PS.txt('s_coinwhy','why does that matter?')}`},
+    {name:'The search',draw:c=>{pairCircle(c,600,338,250,8,null);},html:S=>`40 lines make ${PS.num('s_pairs')} pairs. Searching them all found ${PS.num('s_strong')} strong matches, so ${PS.txt('s_lesson','what does that tell you?')}`},
+    {name:'Think again',draw:c=>{const fp=fakePair(S);overlay(c,40,40,1120,595,fp.a,fp.b,{});},html:S=>`Before I believe a “linked” headline, I ask ${PS.sel('s_ask',['if r is above 0.8','how many things they checked, and whether it holds up on new data','if the chart looks convincing'])}.`}],
+    last:S=>`In medicine, people fight luck wins by ${PS.txt('s_med','how?')}`,
+    prefill:S=>{const m={never:'almost never',some:'sometimes',easy:'easily, if someone checked enough lines'};if(S.gut&&!S.ST.s_gut)S.ST.s_gut=m[S.gut];if(S.dotsDone&&!S.ST.s_r)S.ST.s_r=r2(corr(S.A,S.B)).replace('−','-');if(S.hist[40]&&!S.ST.s_strong)S.ST.s_strong=String(S.hist[40].strong);},
+    right:{s_pairs:v=>+v===780,s_ask:v=>v==='how many things they checked, and whether it holds up on new data'},
+    text:(S,g)=>[`1. When I saw “More pizza, more tardies,” I thought a match like that by luck would happen ${g('s_gut')}.`,`2. I built two lines from coin flips. Their correlation was r = ${g('s_r')}, even though ${g('s_coinwhy')}`,
+      `3. 40 lines make ${g('s_pairs')} pairs. Searching them all found ${g('s_strong')} strong matches, so ${g('s_lesson')}`,`4. Before I believe a “linked” headline, I ask ${g('s_ask')}.`,`In medicine, people fight luck wins by ${g('s_med')}`]},
+  test:[
+   {q:'A website compares 30 different weekly numbers with each other. How many pairs can it check?',answer:435,tol:0,unit:'pairs',hint:v=>v===870?'30 × 29 counts every pair twice. Halve it.':v===900?'A number can’t pair with itself: 29 partners each, then halve.':'Each of 30 numbers pairs with 29 others; divide 30 × 29 by 2.',step:6,stepName:'counting pairs',why:'30 × 29 ÷ 2 = 435.'},
+   {q:'Two lines have r = −0.9. What does that mean?',choices:['When one goes up, the other almost always goes down','They are not related at all','One causes the other to fall','The lines are 90% the same'],answer:0,hint:'Look at the sign, then at how close it is to 1.',step:4,stepName:'what r measures',why:'r near −1 means the dots hug a downhill line. It says nothing about cause.'},
+   {q:'A pill that does nothing is checked on 40 measures. Each has a 1 in 20 chance of a luck win. About how many luck wins should you expect?',answer:2,tol:0,unit:'',hint:'Multiply the number of measures by the chance for each one.',step:9,stepName:'name it first',why:'40 × 1/20 = 2.'},
+   {q:'Before 2000, 17 of 30 big U.S. heart trials of drugs and supplements showed a win. What percent is that, to the nearest whole number?',answer:57,tol:0.5,unit:'%',hint:'Divide 17 by 30, then multiply by 100.',step:9,stepName:'name it first',why:'17 ÷ 30 ≈ 0.567, about 57%. After the main measure had to be named first, it was 2 of 25, or 8%.'},
+   {q:'Out of 780 pairs of coin-flip lines, one pair matched with r = 0.85 over 20 weeks. What usually happens over the next 20 weeks?',choices:['The match usually falls apart','It stays at r = 0.85','It gets even stronger','The lines stop moving'],answer:0,hint:'The new weeks are new coin flips.',step:8,stepName:'think again',why:'Only about 1 pair in 12 matches that well by luck, so a match found by searching usually falls apart on new data.'},
+   {q:'Which question best protects you from a fake “linked” headline?',choices:['How many things did they check before finding this one?','Is the chart colorful?','Was it shared a lot?','Is r a positive number?'],answer:0,hint:'Think about what happened when you searched 40 lines.',step:7,stepName:'the search',why:'Check enough pairs and strong matches show up by chance alone.'}],
+  teach:`<h4>One idea, shown</h4><p>Two lines can look strongly linked by luck alone, and anyone who checks enough pairs will find matches like that. Students build two lines from coin flips, turn them into a scatterplot and read the correlation coefficient r, guess r by eye, count pairs (n(n − 1) ÷ 2), search up to 40 lines (780 pairs) for “headlines,” then add 20 new weeks to see whether a match holds up on new data. The last chapter shows how medicine guards against luck wins by naming the main measure before a trial starts.</p>
+   <h4>Notes</h4><ul><li>For two independent 20-flip lines, about 1 pair in 12 reaches r of at least 0.8 or at most −0.8 (computed by simulation). Forty lines make 780 pairs, so a search finds dozens.</li><li>The opening chart and every line in the search are generated from coin flips on the page. The labels are made up. The temperature and iced-drink “real link” is a model, not data. A match picked as the best of 780 pairs often agrees week to week as well, so the honest test is new data: on 20 new weeks of coin flips, it reaches r of 0.8 again only about 1 time in 12.</li><li>Kaplan and Irvin (PLOS ONE, 2015): 17 of 30 large NHLBI drug and supplement trials published before 2000 showed a benefit on the primary outcome, compared with 2 of 25 after 2000, when trials had to be registered with their outcomes named first. The authors say they cannot show the rule caused the change, and note that heart care also improved.</li><li>ClinicalTrials.gov opened to the public in February 2000; in 2005 the ICMJE journals began requiring registration before the first patient enrolls.</li><li>RECOVERY (Oxford, started March 2020) named one main outcome, deaths at 28 days. On June 16, 2020 it reported that dexamethasone cut deaths by up to a third in the sickest patients; NHS England estimated about a million lives saved worldwide by March 2021 (an estimate some experts question). In its first 100 days it also showed hydroxychloroquine and lopinavir-ritonavir did not improve survival.</li><li>COMPare (Trials, 2019) checked 67 trials in five top journals and found 58 that reported outcomes differently from what they had named first.</li></ul>
+   <h4>Inspired by</h4><p>Tyler Vigen’s <a href="https://www.tylervigen.com/spurious-correlations">Spurious Correlations</a> and Beth and Frank Chance’s <a href="https://www.rossmanchance.com/applets/2021/guesscorrelation/GuessCorrelation.html">Guess the Correlation</a> applet. This page is our own build and copies neither.</p>
+   <h4>Pairs well with</h4><p>The MathLab tools on two-variable data: <a href="../index.html#lawnjob">How much should you charge to mow this lawn?</a>, <a href="../index.html#zipscores">Zip code and test scores</a> and <a href="../index.html#bookshome">Books on the shelf</a> (where a hidden third thing drives both).</p>`});
+})();
+</script>
+</body>
+</html>
