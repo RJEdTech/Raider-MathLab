@@ -91,7 +91,7 @@ PS.near=(v,x,tol)=>isFinite(v)&&Math.abs(v-x)<=(tol==null?1e-9:tol);
 /* ---------- the page ---------- */
 const $=id=>document.getElementById(id);
 function shell(){
-  document.body.innerHTML=`<header class="mast"><div class="mast-in"><a href="index.html"><img class="rjmark" alt="RJ" src="rj-mark.png"><div><h1>Raider MathLab</h1><p class="tag">Patterns in nature · story version</p></div></a><a class="up" href="../index.html">All MathLab tools</a></div></header>
+  document.body.innerHTML=`<header class="mast"><div class="mast-in"><a href="index.html"><img class="rjmark" alt="RJ" src="rj-mark.png"><div><h1>Raider MathLab</h1><p class="tag">${C.tag||'Patterns in nature · story version'}</p></div></a><a class="up" href="../index.html">All MathLab tools</a></div></header>
 <main class="wrap">
   <div class="head"><div><p class="eyebrow">${C.eyebrow}</p><h2>${C.title}</h2></div><ol class="chs" id="chs" aria-label="Chapters"></ol></div>
   <div class="lay" id="lay">
@@ -103,7 +103,7 @@ function shell(){
   <section id="ty" aria-label="Test yourself"></section>
   <details class="teach"><summary>For teachers: what this page is</summary>${C.teach||''}
     <h4>Ways to use it</h4><ul><li><b>Projected:</b> the chapter buttons jump anywhere. The "In class" lines are short prompts for the room.</li><li><b>On laptops:</b> about ${C.minutes||12} minutes, alone or in pairs. Nothing moves until the student does it.</li><li><b>Homework or catching up:</b> students paste their story and their Test yourself results into a Canvas text entry.</li></ul>
-    <p>Part of <a href="index.html">Patterns in nature</a>: seven pages with the same arc (notice it, build it, find the rule, test it, think again, who is doing this, tell the story). It supplements your lesson; it does not replace it.</p></details>
+    ${C.partOf||'<p>Part of <a href="index.html">Patterns in nature</a>: seven pages with the same arc (notice it, build it, find the rule, test it, think again, who is doing this, tell the story). It supplements your lesson; it does not replace it.</p>'}</details>
   <p class="foot">RJ Ed Tech · Raider MathLab · &copy; 2026 Jason Beyer, RJ Ed Tech · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></p>
 </main>`;
   cv=$('cv');cx=cv.getContext('2d');stage=$('stage');panel=$('panel');storyEl=$('story');}
