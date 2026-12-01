@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why do stars slump after a breakout season? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202612011">
+<style>.story .frame{min-width:0}.story select{max-width:100%}</style>
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202612011"></script>
+<script src="datakit.js?v=202612012"></script>
+<script>
+/* Raider MathLab · Patterns in data: regression to the mean (Dec 1, 2026). A season is skill plus luck; the lucky part
+   does not repeat, so last year's top players drift back next year. Kahneman's flight instructors; speed cameras placed
+   after a bad year (RAC Foundation / Allsop). */
+(function(){
+'use strict';
+const {clamp,lerp,esc}=PS.u,T=PS.text,P=PS.P,{mean,gauss}=DK;
+const N=30,AVG=20,SD=4;
+const SK=(()=>{const R=PS.u.rnd(17),z=[...Array(N)].map(()=>gauss(R)),m=mean(z),s=Math.sqrt(mean(z.map(v=>(v-m)**2)));return z.map(v=>(v-m)/s);})();
+function season(sk,s,R){R=R||Math.random;return sk.map(z=>AVG+SD*(Math.sqrt(1-s)*z+Math.sqrt(s)*gauss(R)));}
+const top3=a=>a.map((v,i)=>[v,i]).sort((p,q)=>q[0]-p[0]).slice(0,3).map(q=>q[1]);
+const bot3=a=>a.map((v,i)=>[v,i]).sort((p,q)=>p[0]-q[0]).slice(0,3).map(q=>q[1]);
+const f1=x=>(Math.round(x*10)/10).toFixed(1);
+/* many leagues at luck share s: the cover stars' average in season 1 and season 2 */
+function many(s,n){let a=0,b=0;const R=PS.u.rnd(5+Math.round(s*100));for(let k=0;k<n;k++){const sk=[...Array(N)].map(()=>gauss(R)),x=season(sk,s,R),y=season(sk,s,R),t=top3(x);a+=mean(t.map(i=>x[i]));b+=mean(t.map(i=>y[i]));}return{x:a/n,y:b/n};}
+
+function fresh(){return{gut:null,s1:null,cover:false,s2:null,skill:false,luck:.5,sim:null,ruleOK:false,coach:{praise:false,yell:false},s3:null,s4:null,tap:null,
+  wp:null,cam:null,camRun:{naive:false,fair:false},ST:{}};}
+const S=fresh();function reset(s){Object.assign(s,fresh());}
+
+/* ---------- drawing ---------- */
+function star(c,x,y,r,col){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;c.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a));}c.closePath();c.fillStyle=col||'#e0a91b';c.fill();c.strokeStyle='#8a6418';c.lineWidth=1.2;c.stroke();}
+const BX=i=>70+i*36,BY=v=>600-clamp((v-6)/30,0,1)*420;
+function league(c,a,b,o){o=o||{};c.strokeStyle=P.grid;c.lineWidth=1;for(let v=10;v<=35;v+=5){c.beginPath();c.moveTo(50,BY(v));c.lineTo(1170,BY(v));c.stroke();T(c,String(v),44,BY(v)+5,{s:12,a:'right',c:P.muted});}
+  c.setLineDash([6,6]);c.strokeStyle=P.axis;c.beginPath();c.moveTo(50,BY(AVG));c.lineTo(1170,BY(AVG));c.stroke();c.setLineDash([]);T(c,'league average',1168,BY(AVG)-8,{s:12,a:'right',c:P.muted});
+  T(c,'points per game',50,BY(35)-14,{s:13,c:P.muted,w:700});
+  for(let i=0;i<N;i++){const x=BX(i);if(a){const hi=o.mark&&o.mark.includes(i);PS.rr(c,x-12,BY(a[i]),b?12:24,600-BY(a[i]),3);c.fillStyle=b?(P.dark?'#4a4f5a':'#c9cbd1'):(hi?'#e0a91b':P.violet);c.fill();}
+    if(b){const hi=o.mark&&o.mark.includes(i);PS.rr(c,x,BY(b[i]),12,600-BY(b[i]),3);c.fillStyle=hi?P.orange:P.violet;c.fill();}
+    if(o.skill){const v=AVG+SD*Math.sqrt(1-(o.s==null?.5:o.s))*SK[i];c.strokeStyle=P.fg;c.lineWidth=3;c.beginPath();c.moveTo(x-14,BY(v));c.lineTo(x+14,BY(v));c.stroke();}
+    if(o.mark&&o.mark.includes(i)&&a)star(c,x,BY(a[i])-16,11);}
+  c.strokeStyle=P.axis;c.lineWidth=1.5;c.beginPath();c.moveTo(50,600);c.lineTo(1170,600);c.stroke();}
+function cover(c,x,y,w,h){PS.rr(c,x,y,w,h,6);c.fillStyle='#1f2a44';c.fill();c.fillStyle='#c8102e';c.fillRect(x,y,w,h*.16);T(c,'SPORTS WEEKLY',x+w/2,y+h*.11,{s:15,w:800,a:'center',c:'#fff'});
+  /* a player in side view: head, jersey, arm up for a shot */
+  const cx=x+w/2,cy=y+h*.6;c.fillStyle='#e9c39b';c.beginPath();c.arc(cx,cy-h*.2,h*.07,0,Math.PI*2);c.fill();PS.rr(c,cx-h*.09,cy-h*.12,h*.18,h*.26,8);c.fillStyle='#e0a91b';c.fill();
+  c.strokeStyle='#e9c39b';c.lineWidth=h*.035;c.beginPath();c.moveTo(cx+h*.06,cy-h*.08);c.lineTo(cx+h*.16,cy-h*.3);c.stroke();PS.dot(c,cx+h*.17,cy-h*.36,h*.06,'#d9822b');
+  T(c,'BREAKOUT',x+w/2,y+h*.88,{s:22,w:800,a:'center',c:'#fff'});T(c,'STAR',x+w/2,y+h*.96,{s:15,w:800,a:'center',c:'#e0a91b'});}
+function numberLine(c,x,y,w,xv,r){const L=v=>x+(v-10)/25*w;c.strokeStyle=P.axis;c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.stroke();
+  for(let v=10;v<=35;v+=5){c.beginPath();c.moveTo(L(v),y-7);c.lineTo(L(v),y+7);c.stroke();T(c,String(v),L(v),y+28,{s:13,a:'center',c:P.muted});}
+  const pr=AVG+r*(xv-AVG);PS.dot(c,L(AVG),y,10,P.ghost);T(c,'league average',L(AVG),y-22,{s:13,a:'center',c:P.muted});
+  PS.dot(c,L(xv),y,11,'#e0a91b');T(c,'this season',L(xv),y-22,{s:13,a:'center',c:'#b8860b',w:700});
+  PS.arrow(c,L(xv),y+46,L(pr)+6,y+46,{c:P.orange,lw:3});PS.dot(c,L(pr),y,11,P.orange);T(c,'next season (predicted) '+f1(pr),L(pr),y+80,{s:14,a:'center',c:P.orange,w:700});}
+
+/* ---------- speed cameras (a model) ---------- */
+function cams(fair){const R=PS.u.rnd(fair?41:41),sites=[];for(let i=0;i<400;i++){const rate=4+R()*6;const pois=l=>{let k=0,p=Math.exp(-l),s=p,u=R();while(u>s){k++;p*=l/k;s+=p;}return k;};
+    sites.push({rate,b:pois(rate)});}
+  const spike=sites.filter(q=>q.b>=q.rate+4);const cam=spike.filter((q,i)=>i%2===0),ctl=spike.filter((q,i)=>i%2===1);
+  const pois=(l,R2)=>{let k=0,p=Math.exp(-l),s=p,u=R2();while(u>s){k++;p*=l/k;s+=p;}return k;};const R2=PS.u.rnd(77);
+  const before=mean(cam.map(q=>q.b)),after=mean(cam.map(q=>pois(q.rate*.75,R2))),ctlAfter=mean(ctl.map(q=>pois(q.rate,R2)));
+  return{before,after,ctlAfter,naive:1-after/before,fair:1-after/ctlAfter,n:cam.length};}
+const CAM=cams();
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'coach',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#16181c':'#eef0f2';c.fillRect(0,0,1200,675);cover(c,60,40,300,420);
+    DK.frame(c,400,40,760,420);T(c,'The “cover jinx”',430,86,{s:24,w:800});
+    PS.wrap(c,'Fans have said it for decades: land on the cover after a breakout season, and next season you slump.',430,126,700,{s:18});
+    const yrs=[['Breakout season',30],['Next season',24]];yrs.forEach(([l,v],i)=>{const x=470+i*260;PS.rr(c,x,420-v*8,120,v*8,6);c.fillStyle=i?P.orange:'#e0a91b';c.fill();T(c,String(v),x+60,410-v*8,{s:20,w:700,a:'center'});T(c,l,x+60,446,{s:14,a:'center',c:P.muted});});
+    if(id==='gut'){DK.frame(c,60,480,1100,170);T(c,'Why do so many cover stars slump?',90,524,{s:20,w:700});
+      if(S.gut)T(c,'You said: '+{jinx:'the cover jinxes them',lazy:'they got lazy',luck:'part of the breakout was luck'}[S.gut],90,570,{s:19,w:700,c:P.magenta});}
+    else PS.wrap(c,'A made-up example: 30 points per game, then 24. Is the magazine cursed?',60,520,1080,{s:18,c:P.muted});return;}
+  if(id==='build'){DK.frame(c,20,20,1160,635);
+    league(c,S.s1,S.s2,{mark:S.cover?top3(S.s1):null,skill:S.skill});
+    if(!S.s1)T(c,'30 players. Each season is skill plus luck.',600,330,{s:20,a:'center',c:P.muted});
+    if(S.s2&&S.cover){const t=top3(S.s1),a=mean(t.map(i=>S.s1[i])),b=mean(t.map(i=>S.s2[i]));PS.card(c,60,40,420,76,{fill:P.card2});
+      T(c,'Cover stars: '+f1(a)+' → '+f1(b)+' points',80,72,{s:19,w:700});T(c,'gray = season 1 · color = season 2'+(S.skill?' · black line = true skill':''),80,100,{s:13,c:P.muted});}
+    return;}
+  if(id==='rule'){DK.frame(c,20,20,560,635);T(c,'How much of a season is luck?',44,62,{s:19,w:700});T(c,Math.round(S.luck*100)+'% luck',44,104,{s:30,w:800,c:P.rjInk});
+    T(c,'so r = '+(1-S.luck).toFixed(2)+' between one season and the next',44,140,{s:16,c:P.muted});
+    numberLine(c,60,300,490,30,1-S.luck);
+    PS.card(c,44,440,512,190,{fill:P.card2});T(c,'predicted = average + r × (this season − average)',300,486,{s:17,w:700,a:'center',math:true});
+    T(c,'= 20 + '+(1-S.luck).toFixed(2)+' × (30 − 20) = '+f1(20+(1-S.luck)*10),300,528,{s:19,a:'center',math:true,c:P.orange});
+    PS.wrap(c,'All skill (0% luck): no drop at all. All luck (100%): back to the average.',300,574,470,{s:14,a:'center',c:P.muted});
+    DK.frame(c,600,20,580,635);T(c,'400 made-up leagues at this much luck',620,62,{s:17,w:700});T(c,'the top 3 players each time',620,88,{s:14,c:P.muted});
+    if(S.sim){const m=S.sim;DK.bars(c,640,140,500,380,[{v:m.x,top:f1(m.x),label:'their season 1',col:'#e0a91b'},{v:m.y,top:f1(m.y),label:'their season 2 (played)',col:P.orange},{v:AVG+(1-S.luck)*(m.x-AVG),top:f1(AVG+(1-S.luck)*(m.x-AVG)),label:'season 2 the rule predicts',col:P.violet}],{max:36,gap:30});}
+    return;}
+  if(id==='coach'){DK.frame(c,20,20,1160,635);const a=S.s3,b=S.s4,tp=a?top3(a):[],bt=a?bot3(a):[];league(c,a,b,{mark:a?tp.concat(bt):null});
+    if(a){tp.forEach(i=>{if(S.coach.praise){PS.card(c,BX(i)-40,BY(a[i])-82,80,30,{fill:P.dark?'#22402c':'#e3f4e8',r:8});T(c,'Great job!',BX(i),BY(a[i])-62,{s:12,w:700,a:'center',c:P.good});}});
+      bt.forEach(i=>{if(S.coach.yell){PS.card(c,BX(i)-40,BY(a[i])-58,80,30,{fill:P.dark?'#40222a':'#fbe3e7',r:8});T(c,'Sloppy!',BX(i),BY(a[i])-38,{s:12,w:700,a:'center',c:P.rjInk});}});}
+    if(b){const ta=mean(tp.map(i=>a[i])),tb=mean(tp.map(i=>b[i])),ba=mean(bt.map(i=>a[i])),bb=mean(bt.map(i=>b[i]));PS.card(c,60,40,520,96,{fill:P.card2});
+      T(c,"Coach's notebook",80,70,{s:15,w:700,c:P.muted});T(c,'Praised: '+f1(ta)+' → '+f1(tb)+(tb<ta?'  (got worse)':''),80,98,{s:17,w:700});T(c,'Yelled at: '+f1(ba)+' → '+f1(bb)+(bb>ba?'  (got better)':''),80,124,{s:17,w:700});
+      PS.card(c,620,40,520,96,{fill:P.dark?'#3a3520':'#fff4d0'});PS.wrap(c,'In this game, praise and yelling change nothing at all. Every season is the same skill plus new luck.',640,72,480,{s:15,w:700,c:P.dark?'#f3e3b0':'#5a3d00'});}
+    else if(!a)T(c,'Play a season first',600,330,{s:20,a:'center',c:P.muted});return;}
+  if(id==='again'){DK.frame(c,20,20,1160,635);T(c,'Two players, three seasons',44,62,{s:19,w:700});
+    const P1=[22,29,28.5],P2=[22,30,23];[[P1,'Player A practiced all summer (real skill went up)',P.good],[P2,'Player B had a lucky year',P.orange]].forEach(([v,l,col],k)=>{const x0=80+k*560;
+      T(c,l,x0,110,{s:15,w:700,c:col});v.forEach((q,i)=>{const x=x0+i*150,h=q*12;PS.rr(c,x,560-h,90,h,6);c.fillStyle=i===1?'#e0a91b':col;c.fill();T(c,f1(q),x+45,550-h,{s:17,w:700,a:'center'});T(c,['Year 1','Breakout','Year 3'][i],x+45,590,{s:14,a:'center',c:P.muted});});});
+    return;}
+  if(id==='who'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);
+    if(!S.wp){T(c,'Cameras go where crashes just spiked. Next year, what happens?',40,60,{s:19,w:700});T(c,'(if the cameras did nothing at all)',40,90,{s:16,c:P.muted});DK.cards(c,WC,S.wp,t);}
+    else{DK.frame(c,20,20,840,330);T(c,'Crashes per site per year (a model)',44,56,{s:16,w:700});
+      const bars=[{v:CAM.before,top:f1(CAM.before),label:'camera sites, the bad year',col:P.rj}];
+      if(S.camRun.naive||S.camRun.fair)bars.push({v:CAM.after,top:f1(CAM.after),label:'camera sites, next year',col:P.blue});
+      if(S.camRun.fair)bars.push({v:CAM.ctlAfter,top:f1(CAM.ctlAfter),label:'same-spike sites, no camera, next year',col:P.ghost});
+      DK.bars(c,60,90,760,190,bars,{max:14,gap:40});
+      DK.frame(c,20,366,840,289);
+      if(S.camRun.naive)T(c,'Before vs after: down '+DK.pct(CAM.naive),44,410,{s:20,w:800,c:P.rjInk});
+      if(S.camRun.fair){T(c,'Compared with sites that spiked too: down '+DK.pct(CAM.fair),44,450,{s:20,w:800,c:P.good});
+        PS.wrap(c,'Part of the first drop was luck going back to normal. The fair comparison keeps only what the cameras did. In this model the cameras really cut crashes by 25%.',44,492,790,{s:16,c:P.muted});}
+      if(!S.camRun.naive&&!S.camRun.fair)PS.wrap(c,'Measure it two ways: before vs after, then against sites that spiked the same way but got no camera.',44,420,790,{s:17,c:P.muted});}
+    DK.timeline(c,'Count the luck first',[['📸','1990s: UK speed cameras spread'],['📈','Placed after a bad crash year'],['⚠️','2004 report: no allowance for luck'],['🧮','2005: luck allowed for on part of the data'],['📉','2013: fatal and serious crashes still down 27%'],['🛣️','551 cameras in 9 areas'],['🧩','Hard part: a bad year can look like a cure']],['RAC Foundation (Allsop) 2010, 2013;','Univ. of Leeds 2013; Kahneman 2011']);return;}
+  if(id==='story'){const s1=S.s1||season(SK,.5,PS.u.rnd(3)),s2=S.s2||season(SK,.5,PS.u.rnd(4));DK.frame(c,20,20,1160,635);league(c,s1,s2,{mark:top3(s1)});}
+}
+const WC=[{v:'up',l:'More crashes',x:40,y:140,w:250,h:250,draw:(c,x,y,w,h)=>mini(c,x,y,w,h,[9,13])},{v:'same',l:'About the same',x:315,y:140,w:250,h:250,draw:(c,x,y,w,h)=>mini(c,x,y,w,h,[13,13])},{v:'down',l:'Fewer crashes',x:590,y:140,w:250,h:250,draw:(c,x,y,w,h)=>mini(c,x,y,w,h,[13,7])}];
+function mini(c,x,y,w,h,v){v.forEach((q,i)=>{const bx=x+50+i*90,bh=q*10;PS.rr(c,bx,y+190-bh,60,bh,4);c.fillStyle=i?P.blue:P.rj;c.fill();});T(c,'bad year · next year',x+w/2,y+212,{s:12,a:'center',c:P.muted});}
+
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Do magazine covers jinx athletes?',sub:'<p>A player has a breakout season and lands on the cover. Next season, the numbers drop. It happens so often that fans call it a jinx.</p><p>Before you decide, build a league and watch it happen with no magazine at all.</p>',ok:true,room:'<b>In class:</b> name a player or team that had a great year and then a worse one.'};
+  case 'gut':return{cap:S.gut?'Hold that thought.':'Your gut: why do so many cover stars slump?',sub:S.gut?'Next, build a league.':'Pick one.',ctl:PS.picks('gut',[['jinx','The cover jinxes them'],['lazy','They got lazy'],['luck','Part of the breakout was luck']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> vote before anyone plays a season.'};
+  case 'build':{const d=[!!S.s1,S.cover,!!S.s2,S.skill];return{cap:S.skill?'No jinx: the lucky part did not come back.':'Build a league: each season is skill plus luck.',
+    sub:PS.miss([['Play season 1.',d[0]],['Put the top 3 players on the cover.',d[1]],['Play season 2.',d[2]],['Show each player’s true skill.',d[3]]])+(S.skill?'<p style="margin-top:8px">The cover stars had real skill (black lines) plus good luck. Next season they kept the skill but got new luck, so they slid back toward their skill. The players at the bottom slid <i>up</i> the same way.</p>':''),
+    ctl:!d[0]?'<button class="btn primary" data-act="s1">Play season 1</button>':!d[1]?'<button class="btn primary" data-act="cover">Put the top 3 on the cover</button>':!d[2]?'<button class="btn primary" data-act="s2">Play season 2</button>':!d[3]?'<button class="btn primary" data-act="skill">Show true skill</button>':'<button class="btn" data-act="redo">Play both seasons again</button>',ok:d[3],room:'<b>In class:</b> did every cover star drop? Did anyone at the bottom rise?'};}
+  case 'rule':return{cap:S.ruleOK?'The more luck, the bigger the drop.':'Find the rule: how far back do they slide?',
+    sub:`<p>When a season is part skill and part luck, the best guess for next season moves back toward the average. The correlation <b>r</b> between one season and the next sets how far: <span class="term">regression to the mean</span>.</p>`+(S.ruleOK?'<p>Check: 20 + 0.5 × 10 = 25. The 400 leagues land right on the rule.</p>':PS.ask('ru','The league averages 20. A star scored 30. Half of a season is luck, so r = 0.5. Predict next season:','ruIn','Check',80)),
+    ctl:PS.slider('lk','Luck share of a season',0,100,10,Math.round(S.luck*100),Math.round(S.luck*100)+'%'),ok:S.ruleOK,room:'<b>In class:</b> which has more luck in a season: free throws or golf? Which would drop more?'};
+  case 'coach':{const d=[S.coach.praise,S.coach.yell,!!S.s4];return{cap:d[2]?'Luck fooled the coach.':'Test it: be the coach.',
+    sub:PS.miss([['Play a season.',!!S.s3],['Praise the top 3.',d[0]],['Yell at the bottom 3.',d[1]],['Play the next season.',d[2]]])+(d[2]?'<p style="margin-top:8px">Psychologist Daniel Kahneman heard this from a flight instructor in Israel: cadets he praised did worse next time, and cadets he yelled at did better. Kahneman saw it was regression to the mean. Great and terrible flights were partly luck.</p>':''),
+    ctl:!S.s3?'<button class="btn primary" data-act="s3">Play a season</button>':!d[0]?'<button class="btn primary" data-act="praise">Praise the top 3</button>':!d[1]?'<button class="btn primary" data-act="yell">Yell at the bottom 3</button>':!d[2]?'<button class="btn primary" data-act="s4">Play the next season</button>':'',ok:d[2],room:'<b>In class:</b> when has a teacher, coach or parent “fixed” something that was going to bounce back anyway?'};}
+  case 'again':return{cap:S.tap==='skill'?'The lucky part fades; real skill stays.':'Think again: does every star slump?',
+    sub:'<p>Player A got better through real practice. Player B had a lucky year. Look at year 3.</p><p>What does regression to the mean really predict?</p>'+PS.picks('tap',[['all','Every star will slump'],['skill','The lucky part of a great season usually does not repeat; the skill part does'],['cover','Magazine covers cause slumps']],S.tap),ok:S.tap==='skill',room:'<b>In class:</b> how could you tell skill from luck before the next season starts?'};
+  case 'who':return{cap:!S.wp?'Who is doing this: people who make roads safer.':S.camRun.fair?'Count the luck first, and the cameras still work.':'Measure the cameras two ways.',
+    sub:!S.wp?'<p>Speed cameras usually go where crashes just spiked. Tap a picture: if a camera did nothing, what would next year look like?</p>':
+      `<p><b>${S.wp==='down'?'Right:':'Not quite:'}</b> a site picked after its worst year usually has fewer crashes the next year, camera or not.</p>`+PS.miss([['Measure before vs after.',S.camRun.naive],['Compare with sites that spiked too but got no camera.',S.camRun.fair]])+(S.camRun.fair?'<p>In Britain, a 2004 report on speed cameras was criticized for not allowing for this. Later work did. In 2013 Professor Richard Allsop’s study for the RAC Foundation looked at 551 fixed cameras in 9 areas, allowed for regression to the mean and the general downward trend, and still found fatal and serious collisions down 27% near the cameras.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.racfoundation.org/?p=1261" target="_blank" rel="noopener">RAC Foundation: down a quarter near speed cameras ↗</a> · <a href="https://fs.blog/regression-to-the-mean" target="_blank" rel="noopener">Farnam Street: regression to the mean ↗</a></p>':''),
+    ctl:!S.wp?PS.picks('wp',WC.map(c=>[c.v,c.l]),S.wp):`<button class="btn ${S.camRun.naive?'':'primary'}" data-act="naive">Before vs after</button> <button class="btn ${S.camRun.naive&&!S.camRun.fair?'primary':''}" data-act="fair" ${S.camRun.naive?'':'disabled'}>Compare with no-camera sites</button>`,
+    ok:S.camRun.naive&&S.camRun.fair,next:'Tell the story',room:'<b>In class:</b> a school starts a tutoring program for students with the lowest test scores. Next term their scores rise. What else could explain it?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+
+function act(S,a,v){
+  if(a==='gut')S.gut=v;
+  else if(a==='s1'){S.s1=season(SK,.5);}
+  else if(a==='cover')S.cover=true;
+  else if(a==='s2')S.s2=season(SK,.5);
+  else if(a==='skill')S.skill=true;
+  else if(a==='redo'){S.s1=season(SK,.5);S.s2=season(SK,.5);}
+  else if(a==='s3')S.s3=season(SK,.5);
+  else if(a==='praise')S.coach.praise=true;
+  else if(a==='yell')S.coach.yell=true;
+  else if(a==='s4')S.s4=season(SK,.5);
+  else if(a==='tap')S.tap=v;
+  else if(a==='wp')S.wp=v;
+  else if(a==='naive')S.camRun.naive=true;
+  else if(a==='fair')S.camRun.fair=true;}
+function enter(S,id){if(id==='rule'&&!S.sim)S.sim=many(S.luck,400);}
+function input(S,el){if(el.id==='lk'){S.luck=+el.value/100;S.sim=many(S.luck,400);const n=document.getElementById('lkV');if(n)n.textContent=el.value+'%';}return false;}
+function submit(S,f,num){if(f==='ru'){const n=num('ruIn');if(Math.abs(n-25)<.05){S.ruleOK=true;return true;}
+  PS.fb('ruIn',n===30?'That is no drop at all, as if the season were all skill. Half of it was luck.':n===20?'That is all the way back to average, as if it were all luck. r = 0.5 goes half way.':n===15?'Go toward the average, not past it: 20 + 0.5 × (30 − 20).':'Start at the average, 20. Add r × (30 − 20) = 0.5 × 10.');return false;}}
+function down(S,p,id){if(id==='who'&&!S.wp){const v=DK.hit(WC,p);if(v){S.wp=v;PS.ui();}}return false;}
+function hover(S,p,id){return id==='who'&&!S.wp&&DK.hit(WC,p)?'point':'';}
+
+PS.run({id:'slump',title:'Why do stars slump after a breakout season?',short:'Cover jinx',minutes:14,tag:'Patterns in data · story version',partOf:DK.page(),
+  eyebrow:'Regression to the mean and the correlation r · Statistics · AP Statistics · Algebra 1',
+  pic:'A magazine cover, a league of 30 players whose seasons are skill plus luck, a rule for predicting next season, a coach fooled by luck, and speed-camera crash counts measured two ways.',
+  chapters:['Notice','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,enter,draw,ui,act,input,submit,down,hover,
+  help:[{ask:'Nothing to do yet. Look at the cover and the two bars, then press Next.',another:'The gold bar is the breakout season, the orange one is the season after.'},
+   {ask:'Pick the reason you think most cover stars slump.',another:'Think about what goes into a great season besides skill.'},
+   {ask:'Press the buttons in order: play season 1, put the top 3 on the cover, play season 2, show true skill.',another:'Each bar is one player. Skill stays the same from season to season; the luck is new each time.'},
+   {ask:'Drag the luck slider and watch the bars, then type the predicted next season.',another:'Start at the average, 20, then add r times how far above average the star was: 20 + 0.5 × 10.'},
+   {ask:'Play a season, praise the top 3, yell at the bottom 3, then play the next season.',another:'The praise and the yelling are only words on the screen. The game ignores them.'},
+   {ask:'Compare the two players, then pick what regression really predicts.',another:'Player A’s skill went up. Player B only had luck. Which one stays up?'},
+   {ask:'Tap a picture to predict, then measure the cameras both ways.',another:'Sites picked after their worst year drift back toward normal on their own. Comparing with sites that spiked but got no camera removes that drift.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the league, the rule, the coach and the cameras.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{cover(c,450,30,300,420);},html:S=>`I thought cover stars slump because ${PS.sel('s_gut',['the cover jinxes them','they got lazy','part of the breakout was luck'])}.`},
+    {name:'The league',draw:(c,S)=>{const s1=S.s1||season(SK,.5,PS.u.rnd(3)),s2=S.s2||season(SK,.5,PS.u.rnd(4));league(c,s1,s2,{mark:top3(s1)});},html:S=>`Each season was skill plus ${PS.txt('s_luck','what else?')}. The cover stars dropped because ${PS.txt('s_why','why?')}`},
+    {name:'The rule',draw:c=>{numberLine(c,200,300,800,30,.5);},html:S=>`With an average of 20, a star at 30 and r = 0.5, next season’s best guess is ${PS.num('s_pred')} points.`},
+    {name:'The cameras',draw:c=>{DK.bars(c,200,120,800,380,[{v:CAM.before,top:f1(CAM.before),col:P.rj,label:'bad year'},{v:CAM.after,top:f1(CAM.after),col:P.blue,label:'with camera'},{v:CAM.ctlAfter,top:f1(CAM.ctlAfter),col:P.ghost,label:'no camera'}],{max:14,gap:60});},html:S=>`To judge speed cameras fairly, compare them with ${PS.sel('s_cam',['the same sites the year before','sites that spiked too but got no camera','the national average'])}.`}],
+    last:S=>`Regression to the mean could fool me when ${PS.txt('s_life','where in your life?')}`,
+    prefill:S=>{const m={jinx:'the cover jinxes them',lazy:'they got lazy',luck:'part of the breakout was luck'};if(S.gut&&!S.ST.s_gut)S.ST.s_gut=m[S.gut];},
+    right:{s_pred:v=>Math.abs(+v-25)<.05,s_cam:v=>v==='sites that spiked too but got no camera'},
+    text:(S,g)=>[`1. I thought cover stars slump because ${g('s_gut')}.`,`2. Each season was skill plus ${g('s_luck')}. The cover stars dropped because ${g('s_why')}`,`3. With an average of 20, a star at 30 and r = 0.5, next season’s best guess is ${g('s_pred')} points.`,`4. To judge speed cameras fairly, compare them with ${g('s_cam')}.`,`Regression to the mean could fool me when ${g('s_life')}`]},
+  test:[
+   {q:'A league averages 20 points per game. A player scored 32. If r between seasons is 0.25, predict next season.',answer:23,tol:.05,unit:'points',hint:v=>v===32?'That assumes no luck at all.':v===28?'Multiply 0.25 by how far above average (12), not 0.25 by 32.':'20 + 0.25 × (32 − 20).',step:4,stepName:'the prediction rule',why:'20 + 0.25 × 12 = 23.'},
+   {q:'If a season were all luck (r = 0), what would you predict next season for a player who scored 30 in a league that averages 20?',answer:20,tol:0,unit:'points',hint:'r = 0 means none of the 10 extra points carries over.',step:4,stepName:'the prediction rule',why:'20 + 0 × 10 = 20.'},
+   {q:'A flight instructor yells after a cadet’s worst landing, and the next landing is better. What is the best explanation?',choices:['A very bad landing is partly bad luck, so the next one is usually closer to normal','Yelling always works','The cadet was faking','Landings never change'],answer:0,hint:'Think about the bottom 3 players in the coach step.',step:5,stepName:'the coach',why:'Regression to the mean: extreme results include extreme luck, which does not repeat.'},
+   {q:'Speed cameras were put where crashes had just spiked. Why does a simple before-and-after comparison make them look better than they are?',choices:['Crash counts at those sites would likely fall anyway as luck evens out','Cameras cause crashes','Drivers speed up near cameras','Crashes are counted twice'],answer:0,hint:'The sites were picked after their worst year.',step:7,stepName:'who is doing this',why:'Part of the drop is regression to the mean; a fair comparison uses sites that spiked but got no camera.'},
+   {q:'A road had 40 fatal and serious collisions a year near a camera site. A 27% drop leaves how many per year?',answer:29.2,tol:.05,unit:'per year',hint:'Multiply 40 by 0.73.',step:7,stepName:'who is doing this',why:'40 × (1 − 0.27) = 29.2.'},
+   {q:'Which player is most likely to keep a great season going?',choices:['One whose skill really improved through practice','One who had a lucky streak','One who was on a magazine cover','Any player: great seasons always repeat'],answer:0,hint:'Regression pulls back the luck, not the skill.',step:6,stepName:'think again',why:'The skill part carries over; the luck part does not.'}],
+  teach:`<h4>One idea, shown</h4><p>When results are part skill and part luck, extreme results are usually followed by less extreme ones, because the luck does not repeat. Students build a league (each season = skill + new luck), put the top 3 on a cover and watch them slide back, find the rule (predicted = average + r × (this − average)), get fooled as a coach, separate real improvement from luck, and see how road-safety analysts allow for regression to the mean when judging speed cameras.</p>
+   <h4>Notes</h4><ul><li>The league is a model: 30 players, points per game with average 20 and spread 4, skill fixed for the page and new luck each season. With a luck share s, the season-to-season correlation is r = 1 − s; the 400-league check lands on the rule.</li><li>Kahneman tells the flight-instructor story in <i>Thinking, Fast and Slow</i> (2011), chapter 17.</li><li>The speed-camera chart is a model (cameras cut the true crash rate by 25%; sites chosen after a spike). The real figures: the 2004 UK evaluation was criticized for no allowance for regression to the mean; the 2005 four-year report allowed for it on part of the data; RAC Foundation / Allsop (2013) found fatal and serious collisions near 551 fixed cameras in 9 areas fell 27% after allowing for regression to the mean and the downward trend.</li><li>Regression to the mean was first worked out by Francis Galton in the 1880s.</li></ul>`});
+})();
+</script>
+</body>
+</html>

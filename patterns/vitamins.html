@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do vitamin pills protect your heart? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202612011">
+<style>.story .frame{min-width:0}.story select{max-width:100%}</style>
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202612011"></script>
+<script src="datakit.js?v=202612012"></script>
+<script>
+/* Raider MathLab · Patterns in data: a hidden third thing (Dec 1, 2026). In 1993 two large observational studies found
+   vitamin E takers had fewer heart problems; randomized trials (HOPE, 2000) found no heart benefit; USPSTF (2022)
+   recommends against vitamin E for preventing heart disease or cancer. The town is a model with exact counts. */
+(function(){
+'use strict';
+const {clamp,lerp}=PS.u,T=PS.text,P=PS.P;
+/* 200 people: 100 with healthy habits, 100 with less healthy habits. Vitamins do nothing in this model.
+   healthy: 60 take vitamins (3 heart events), 40 do not (2 events): 5% either way
+   less healthy: 20 take vitamins (3 events), 80 do not (12 events): 15% either way */
+const PEOPLE=(()=>{const a=[];const add=(n,h,v,ev)=>{for(let i=0;i<n;i++)a.push({h,v,e:i<ev});};
+  add(60,1,1,3);add(40,1,0,2);add(20,0,1,3);add(80,0,0,12);const R=PS.u.rnd(31);for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;})();
+const rate=g=>g.filter(p=>p.e).length/g.length;
+function fresh(){return{gut:null,step:0,habits:false,ruleOK:false,coin:null,tap:null,wp:null,ev:'obs',seenEv:{obs:false,rct:false},ST:{}};}
+const S=fresh();function reset(s){Object.assign(s,fresh());}
+function lottery(){const R=Math.random,a=PEOPLE.map(p=>({h:p.h,v:R()<.4?1:0}));a.forEach(p=>{p.e=R()<(p.h?.05:.15);});return a;}
+
+/* ---------- drawing ---------- */
+const HCOL=()=>({h:P.dark?'#2f7d4f':'#3a9a5f',u:P.dark?'#6b6f78':'#9aa0a8'});
+function heart(c,x,y,s,col){c.save();c.translate(x,y);c.scale(s,s);c.beginPath();c.moveTo(0,.35);c.bezierCurveTo(-.9,-.2,-.45,-.9,0,-.38);c.bezierCurveTo(.45,-.9,.9,-.2,0,.35);c.fillStyle=col;c.fill();c.restore();}
+function capsule(c,x,y,s){c.save();c.translate(x,y);c.rotate(-.6);PS.rr(c,-s,-s*.42,2*s,s*.84,s*.42);c.fillStyle='#e0a91b';c.fill();c.strokeStyle='#8a6418';c.lineWidth=1;c.stroke();c.beginPath();c.moveTo(0,-s*.42);c.lineTo(0,s*.42);c.stroke();c.restore();}
+function town(c,x,y,w,h,people,o){o=o||{};const cols=20,cw=w/cols,ch=h/10,H=HCOL();people.forEach((p,i)=>{const cx=x+(i%cols)*cw+cw/2,cy=y+Math.floor(i/cols)*ch+ch*.62;
+  DK.person(c,cx,cy,ch*.36,o.habits?(p.h?H.h:H.u):(P.dark?'#8a8fa0':'#7b8090'));if(o.vit&&p.v)capsule(c,cx+ch*.3,cy-ch*.42,ch*.12);if(o.ev&&p.e)heart(c,cx-ch*.3,cy-ch*.42,ch*.2,P.rj);});}
+/* people sorted into groups, each a block of tokens with its count */
+function groups(c,list,o){o=o||{};const H=HCOL();list.forEach(g=>{DK.frame(c,g.x,g.y,g.w,g.h,P.card2);T(c,g.l,g.x+14,g.y+28,{s:16,w:700});
+  const cols=Math.floor((g.w-28)/26);g.p.forEach((p,i)=>{const cx=g.x+24+(i%cols)*26,cy=g.y+62+Math.floor(i/cols)*28;DK.person(c,cx,cy,9,o.habits?(p.h?H.h:H.u):(P.dark?'#8a8fa0':'#7b8090'));if(p.e)heart(c,cx+9,cy-12,7,P.rj);});
+  const ev=g.p.filter(p=>p.e).length;T(c,ev+' of '+g.p.length+' had a heart event · '+DK.pct(ev/g.p.length),g.x+14,g.y+g.h-14,{s:15,w:700,c:P.rjInk});});}
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'coin',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#16181c':'#eef0f2';c.fillRect(0,0,1200,675);
+    PS.card(c,60,40,640,420,{fill:P.dark?'#22252b':'#fbf8f1'});T(c,'THE DAILY HEALTH · MAY 1993',90,84,{s:13,w:700,c:P.muted});PS.wrap(c,'Vitamin E takers have fewer heart problems, two huge studies find',90,128,580,{s:28,w:800,lh:1.15});
+    PS.wrap(c,'Nurses who took vitamin E supplements had 34% fewer heart problems; men in a study of health professionals, 39% fewer.',90,262,580,{s:17,c:P.muted});
+    for(let i=0;i<6;i++)capsule(c,820+(i%3)*90,150+Math.floor(i/3)*90,26);
+    if(id==='gut'){DK.frame(c,60,480,1100,170);T(c,'Should doctors tell everyone to take vitamin E?',90,524,{s:20,w:700});
+      if(S.gut)T(c,'You said: '+{yes:'yes, the studies are huge',wait:'not yet: the people who chose vitamins may be different',no:'no, vitamins never matter'}[S.gut],90,572,{s:18,w:700,c:P.magenta});}
+    else PS.wrap(c,'The headline is a made-up newspaper; the numbers are from the real 1993 studies.',60,520,1080,{s:16,c:P.muted});return;}
+  if(id==='build'){DK.frame(c,20,20,1160,635);
+    if(S.step<3){town(c,40,60,1120,560,PEOPLE,{vit:S.step>=1,ev:S.step>=2,habits:S.habits});T(c,'A town of 200 people (a model)',40,48,{s:15,w:700});}
+    else{const v=PEOPLE.filter(p=>p.v),n=PEOPLE.filter(p=>!p.v);groups(c,[{l:'Took vitamins ('+v.length+')',p:v,x:40,y:40,w:540,h:560},{l:'Did not ('+n.length+')',p:n,x:600,y:40,w:560,h:560}],{habits:S.habits});
+      if(S.habits){T(c,'green = exercises and eats vegetables · gray = less healthy habits',600,640,{s:14,a:'center',c:P.muted});}}
+    return;}
+  if(id==='rule'){DK.frame(c,20,20,1160,635);const G=(h,v)=>PEOPLE.filter(p=>p.h===h&&p.v===v);
+    groups(c,[{l:'Healthy habits, vitamins',p:G(1,1),x:40,y:40,w:540,h:290},{l:'Healthy habits, no vitamins',p:G(1,0),x:600,y:40,w:560,h:290},{l:'Less healthy, vitamins',p:G(0,1),x:40,y:350,w:540,h:290},{l:'Less healthy, no vitamins',p:G(0,0),x:600,y:350,w:560,h:290}],{habits:true});return;}
+  if(id==='coin'){DK.frame(c,20,20,1160,635);if(!S.coin){T(c,'Let a coin decide who takes vitamins',600,330,{s:22,a:'center',c:P.muted});return;}
+    const v=S.coin.filter(p=>p.v),n=S.coin.filter(p=>!p.v);groups(c,[{l:'Coin said vitamins ('+v.length+')',p:v,x:40,y:40,w:540,h:560},{l:'Coin said no ('+n.length+')',p:n,x:600,y:40,w:560,h:560}],{habits:true});
+    T(c,'Healthy habits: '+DK.pct(v.filter(p=>p.h).length/v.length)+' of the vitamin group, '+DK.pct(n.filter(p=>p.h).length/n.length)+' of the other',600,640,{s:14,a:'center',c:P.muted,w:700});return;}
+  if(id==='again'){DK.frame(c,20,20,1160,635);T(c,'Arrows of cause in the town',44,62,{s:19,w:700});
+    const box=(x,y,l,col)=>{PS.card(c,x,y,300,90,{fill:P.card2,stroke:col,lw:3});T(c,l,x+150,y+54,{s:19,w:700,a:'center'});};
+    box(450,120,'Healthy habits',P.good);box(150,430,'Takes vitamins','#b8860b');box(750,430,'Fewer heart problems',P.rjInk);
+    PS.arrow(c,560,212,320,428,{c:P.good,lw:4});PS.arrow(c,640,212,880,428,{c:P.good,lw:4});
+    c.setLineDash([10,8]);PS.arrow(c,452,475,746,475,{c:P.ghost,lw:3});c.setLineDash([]);T(c,'the link you see',600,462,{s:14,a:'center',c:P.muted});
+    T(c,'a hidden third thing drives both',600,300,{s:16,a:'center',c:P.good,w:700});return;}
+  if(id==='who'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);
+    if(!S.wp){T(c,'Which study would you trust to settle it?',40,60,{s:19,w:700});DK.cards(c,WC,S.wp,t);}
+    else{DK.frame(c,20,20,840,635);T(c,'What the evidence said about vitamin E and the heart',44,58,{s:17,w:700});
+      const obs=S.ev==='obs';T(c,obs?'Studies of people who chose vitamins (1993)':'Randomized trial: a coin-like draw decided (HOPE, 2000)',44,104,{s:16,w:700,c:obs?'#b8860b':P.blue});
+      DK.bars(c,80,140,700,300,obs?[{v:100,top:'100',label:'heart problems, no vitamins (scaled to 100)',col:P.ghost},{v:66,top:'66',label:'nurses taking vitamin E (34% fewer)',col:'#e0a91b'},{v:61,top:'61',label:'men taking vitamin E (39% fewer)',col:'#e0a91b'}]:
+        [{v:100,top:'same',label:'placebo pill',col:P.ghost},{v:100,top:'same',label:'vitamin E, 400 IU a day',col:P.blue}],{max:110,gap:60});
+      DK.head(c,obs?'Looks like vitamin E protects the heart':'No difference in heart attacks, strokes or heart deaths',44,540,790,{s:17});}
+    DK.timeline(c,'Test it fairly',[['📰','1993: vitamin takers have fewer heart problems'],['🎲','HOPE trial: 9,541 patients, chosen by chance'],['💊','2000: vitamin E did nothing for the heart'],['📉','2005: longer follow-up, more heart failure'],['🩺','2022: Task Force recommends against vitamin E for this'],['⚠️','Beta carotene: more lung cancer in smokers'],['🧩','Hard part: you cannot randomize everything']],['NEJM 1993; HOPE (NEJM 2000, JAMA 2005);','USPSTF, JAMA 2022']);return;}
+  if(id==='story'){DK.frame(c,20,20,1160,635);town(c,40,60,1120,560,PEOPLE,{vit:true,ev:true,habits:true});}
+}
+const WC=[{v:'big',l:'Ask 100,000 people',x:40,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<40;i++)DK.person(c,x+40+(i%8)*24,y+50+Math.floor(i/8)*28,8,P.ghost);}},
+  {v:'coin',l:'Let chance decide',x:315,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{PS.dot(c,x+w/2,y+100,56,'#e0a91b','#8a6418',4);T(c,'?',x+w/2,y+122,{s:56,w:800,a:'center',c:'#6b4a0c'});}},
+  {v:'ask',l:'Ask the takers',x:590,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<6;i++)capsule(c,x+70+(i%3)*55,y+70+Math.floor(i/3)*60,18);}}];
+
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Vitamin E takers had fewer heart problems.',sub:'<p>In 1993, two huge studies found that people who took vitamin E pills had about a third fewer heart problems. Lots of people started taking them.</p><p>Before you decide, build a town and see how a link like this can show up when the pill does nothing.</p>',ok:true,room:'<b>In class:</b> what else might be different about people who choose to take vitamins?'};
+  case 'gut':return{cap:S.gut?'Hold that thought.':'Your gut: should doctors tell everyone to take vitamin E?',sub:S.gut?'Next, build the town.':'Pick one.',ctl:PS.picks('gut',[['yes','Yes, the studies are huge'],['wait','Not yet: the people who chose vitamins may be different'],['no','No, vitamins never matter']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> vote before you build the town.'};
+  case 'build':{const d=[S.step>=1,S.step>=2,S.step>=3,S.habits];return{cap:S.habits?'The vitamin takers were healthier to begin with.':'Build a town where the pill does nothing.',
+    sub:PS.miss([['Show who takes vitamins.',d[0]],['Fast-forward eight years: who had a heart event?',d[1]],['Sort them into two groups.',d[2]],['Show everyone’s habits.',d[3]]])+(d[2]&&!d[3]?'<p style="margin-top:8px">7.5% against 11.7%: the vitamin group had about a third fewer heart events, just like the 1993 studies. But in this town the pill does nothing.</p>':'')+(d[3]?'<p style="margin-top:8px">People with healthy habits (green) were more likely to take vitamins <i>and</i> less likely to have heart problems. Their habits, not the pill, made the difference. A variable like that is a <span class="term">confounding variable</span>, or confounder.</p>':''),
+    ctl:!d[0]?'<button class="btn primary" data-act="step">Show who takes vitamins</button>':!d[1]?'<button class="btn primary" data-act="step">Eight years later</button>':!d[2]?'<button class="btn primary" data-act="step">Sort into two groups</button>':!d[3]?'<button class="btn primary" data-act="habits">Show habits</button>':'',ok:d[3],room:'<b>In class:</b> name a habit that could make someone both take vitamins and stay healthier.'};}
+  case 'rule':return{cap:S.ruleOK?'Same habits, same heart risk, vitamins or not.':'Find the rule: compare people who are alike.',
+    sub:'<p>Split each group by habits, then compare like with like. That is called <span class="term">controlling for</span> the third thing.</p>'+(S.ruleOK?'<p>3 of 60 is 5%, and 2 of 40 is 5% too. Less healthy: 3 of 20 and 12 of 80 are both 15%. Inside each habit group, the vitamins make no difference.</p>':PS.ask('ru','Healthy habits, vitamins: 3 of 60 had a heart event. What percent is that?','ruIn','Check',70)),ok:S.ruleOK,room:'<b>In class:</b> if you did not know about habits, could you ever control for them?'};
+  case 'coin':return{cap:S.coin?'Chance spreads the habits evenly.':'Test it: let a coin decide who takes vitamins.',
+    sub:'<p>If chance picks who gets the pill, healthy and less healthy people land in both groups about equally. Then any difference left comes from the pill (or luck). That is a <span class="term">randomized experiment</span>.</p>'+(S.coin?'<p>Run it a few times. The two groups come out close each time, because the pill does nothing here.</p><p>That is what happened for real. The HOPE trial randomly assigned 9,541 patients at high risk of heart disease to vitamin E or a placebo for about 4.5 years. Vitamin E made no difference to heart attacks, strokes or heart deaths.</p>':''),
+    ctl:`<button class="btn ${S.coin?'':'primary'}" data-act="coin">${S.coin?'Flip again for everyone':'Let a coin decide'}</button>`,ok:!!S.coin,room:'<b>In class:</b> why does a coin flip balance habits you never measured?'};
+  case 'again':return{cap:S.tap==='who'?'Ask who chose it, and what else is different about them.':'Think again: what should you ask about a link like this?',
+    sub:'<p>The arrows show the town: habits push people toward vitamins and away from heart problems. The link between the pill and the heart was real in the data, but the pill was not the cause.</p>'+PS.picks('tap',[['big','Was the study big enough?'],['who','Who chose it, and what else is different about them?'],['pct','Is the percent large?']],S.tap)+(S.tap==='who'?'<p>Some things can’t be randomized: no one can assign teenagers to smoke. Then researchers measure the likely third things and compare like with like, as you did, and stay honest about what they could not measure.</p>':''),ok:S.tap==='who',room:'<b>In class:</b> students who eat breakfast get better grades. Name a third thing that could drive both.'};
+  case 'who':return{cap:!S.wp?'Who is doing this: people who test medicines and supplements.':(S.seenEv.obs&&S.seenEv.rct?'A fair test changed the advice.':'Look at both kinds of evidence.'),
+    sub:!S.wp?'<p>Tap a picture: which study would settle whether vitamin E protects the heart?</p>':`<p><b>${S.wp==='coin'?'Right:':'Not quite:'}</b> a bigger study of people who chose vitamins still compares different kinds of people. Letting chance decide is what removes the hidden third thing.</p>`+PS.miss([['Look at the 1993 studies.',S.seenEv.obs],['Look at the randomized trial.',S.seenEv.rct]])+(S.seenEv.obs&&S.seenEv.rct?'<p>The HOPE trial (2000) found no heart benefit from vitamin E, and a longer follow-up (2005) found more heart failure among those taking it. In 2022 the U.S. Preventive Services Task Force recommended against vitamin E or beta carotene supplements to prevent heart disease or cancer; beta carotene had raised lung cancer risk in smokers. That advice saves people money and keeps them from false hope. This page is a math lesson, not medical advice: ask a doctor about any supplement.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/vitamin-supplementation-to-prevent-cvd-and-cancer-preventive-medication" target="_blank" rel="noopener">USPSTF 2022 recommendation ↗</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2717181" target="_blank" rel="noopener">Framingham: does underlying health play a role? ↗</a></p>':''),
+    ctl:!S.wp?PS.picks('wp',WC.map(c=>[c.v,c.l]),S.wp):PS.picks('ev',[['obs','1993: people who chose vitamins'],['rct','2000: chance decided']],S.ev),ok:S.seenEv.obs&&S.seenEv.rct,next:'Tell the story',room:'<b>In class:</b> a new energy drink says its users get better grades. How would you test that fairly?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+
+function act(S,a,v){
+  if(a==='gut')S.gut=v;
+  else if(a==='step')S.step++;
+  else if(a==='habits')S.habits=true;
+  else if(a==='coin')S.coin=lottery();
+  else if(a==='tap')S.tap=v;
+  else if(a==='wp'){S.wp=v;S.seenEv.obs=true;}
+  else if(a==='ev'){S.ev=v;S.seenEv[v]=true;}}
+function submit(S,f,num){if(f==='ru'){const n=num('ruIn');if(Math.abs(n-5)<.01||Math.abs(n-.05)<.0001){S.ruleOK=true;return true;}
+  PS.fb('ruIn',n===3?'That is the count. Divide by 60, then times 100.':n===20?'That is 60 ÷ 3. Flip it: 3 ÷ 60.':'3 ÷ 60 = 0.05. As a percent: 5.');return false;}}
+function down(S,p,id){if(id==='who'&&!S.wp){const v=DK.hit(WC,p);if(v){S.wp=v;S.seenEv.obs=true;PS.ui();}}return false;}
+function hover(S,p,id){return id==='who'&&!S.wp&&DK.hit(WC,p)?'point':'';}
+
+PS.run({id:'vitamins',title:'Do vitamin pills protect your heart?',short:'Vitamin E',minutes:13,tag:'Patterns in data · story version',partOf:DK.page(),
+  eyebrow:'Confounding, controlling for a variable and randomized experiments · Statistics · AP Statistics · Health',
+  pic:'A 1993 headline about vitamin E, a town of 200 people where habits drive both vitamin use and heart health, groups compared like with like, a coin deciding who takes vitamins, and the real trial results.',
+  chapters:['Notice','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,act,submit,down,hover,
+  help:[{ask:'Nothing to do yet. Read the headline, then press Next.',another:'Two big studies followed people for years and compared vitamin takers with everyone else.'},
+   {ask:'Pick whether doctors should tell everyone to take vitamin E.',another:'Think about who chooses to take vitamins.'},
+   {ask:'Press the buttons in order: show who takes vitamins, fast-forward, sort, then show habits.',another:'Gold capsules mark vitamin takers. Red hearts mark heart events. In this town, the pill does nothing.'},
+   {ask:'Type what percent 3 out of 60 is.',another:'Divide 3 by 60, then multiply by 100.'},
+   {ask:'Press “Let a coin decide” and look at the two groups.',another:'Count the green people in each group. Chance puts about the same share in both.'},
+   {ask:'Read the arrows, then pick the best question to ask.',another:'The green box pushes on both of the other boxes.'},
+   {ask:'Tap a picture, then switch between the two kinds of evidence.',another:'The 1993 studies watched what people chose. The trial let chance choose.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the headline, the town, the third thing, the coin, and the real trial.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{for(let i=0;i<6;i++)capsule(c,420+(i%3)*180,220+Math.floor(i/3)*180,50);},html:S=>`When I read the vitamin E headline, I thought ${PS.sel('s_gut',['everyone should take it','we should wait: the people who chose it may be different','vitamins never matter'])}.`},
+    {name:'The town',draw:c=>{town(c,40,60,1120,560,PEOPLE,{vit:true,ev:true,habits:true});},html:S=>`In the town, vitamin takers had fewer heart events because ${PS.txt('s_why','why?')}`},
+    {name:'Like with like',draw:c=>{DK.bars(c,200,120,800,380,[{v:5,top:'5%',col:'#3a9a5f',label:'healthy, vitamins'},{v:5,top:'5%',col:'#3a9a5f',label:'healthy, none'},{v:15,top:'15%',col:'#9aa0a8',label:'less healthy, vitamins'},{v:15,top:'15%',col:'#9aa0a8',label:'less healthy, none'}],{max:18,gap:40});},html:S=>`Comparing people with the same habits, the vitamin and no-vitamin groups had ${PS.sel('s_same',['the same rate','very different rates'])} of heart events.`},
+    {name:'A fair test',draw:c=>{PS.dot(c,600,330,140,'#e0a91b','#8a6418',8);T(c,'?',600,390,{s:160,w:800,a:'center',fixed:true,c:'#6b4a0c'});},html:S=>`The fair test was to ${PS.txt('s_fair','how?')}`}],
+    last:S=>`A link I want to test this way: ${PS.txt('s_mine','what?')}`,
+    prefill:S=>{const m={yes:'everyone should take it',wait:'we should wait: the people who chose it may be different',no:'vitamins never matter'};if(S.gut&&!S.ST.s_gut)S.ST.s_gut=m[S.gut];},
+    right:{s_same:v=>v==='the same rate'},
+    text:(S,g)=>[`1. When I read the vitamin E headline, I thought ${g('s_gut')}.`,`2. In the town, vitamin takers had fewer heart events because ${g('s_why')}`,`3. Comparing people with the same habits, the vitamin and no-vitamin groups had ${g('s_same')} of heart events.`,`4. The fair test was to ${g('s_fair')}`,`A link I want to test this way: ${g('s_mine')}`]},
+  test:[
+   {q:'In a study, 12 of 80 less healthy people without vitamins had a heart event. What percent is that?',answer:15,tol:0,unit:'%',hint:'12 ÷ 80, then times 100.',step:4,stepName:'compare like with like',why:'12 ÷ 80 = 0.15 = 15%.'},
+   {q:'Vitamin takers had 7.5% heart events and non-takers 11.7%. About what percent fewer is that?',answer:36,tol:1.5,unit:'%',hint:'Divide 7.5 by 11.7, then subtract from 1.',step:3,stepName:'build the town',why:'7.5 ÷ 11.7 ≈ 0.64, so about 36% fewer.'},
+   {q:'Students who play a sport get better grades. Which is a likely confounder?',choices:['Families with more time and money for both sports and tutoring','The color of the uniforms','The day of the week','The weather on game day'],answer:0,hint:'Look for something that could push on both sports and grades.',step:6,stepName:'think again',why:'A confounder affects both variables, creating a link without one causing the other.'},
+   {q:'Why does letting a coin decide who gets a pill remove confounding?',choices:['Chance spreads every habit, measured or not, about evenly between the groups','Coins are lucky','It makes the groups bigger','It lets people pick what they want'],answer:0,hint:'Look at the green share in each coin group.',step:5,stepName:'let a coin decide',why:'Random assignment balances both known and unknown third things on average.'},
+   {q:'The HOPE trial randomly assigned 9,541 patients. If half got vitamin E, about how many was that?',answer:4770.5,tol:1,unit:'patients',hint:'9,541 ÷ 2.',step:5,stepName:'let a coin decide',why:'9,541 ÷ 2 ≈ 4,770 or 4,771.'},
+   {q:'In 2022 what did the U.S. Preventive Services Task Force recommend about vitamin E to prevent heart disease or cancer?',choices:['Against it','For everyone over 18','For athletes only','Twice the old dose'],answer:0,hint:'Think about what the randomized trials found.',step:7,stepName:'who is doing this',why:'Trials showed no benefit, so the Task Force recommends against it (a D grade).'}],
+  teach:`<h4>One idea, shown</h4><p>A hidden third thing (a confounder) can create a link between two things that do not affect each other. Students build a town of 200 where vitamins do nothing but healthy habits drive both vitamin use and heart health, see the 1993-style link appear, compare like with like, let a coin decide who takes vitamins, and see how a randomized trial changed medical advice.</p>
+   <h4>Notes</h4><ul><li>The town is a model with exact counts: healthy habits 60 vitamins (3 events) and 40 none (2); less healthy 20 vitamins (3) and 80 none (12). Groups: 6 of 80 = 7.5% vs 14 of 120 ≈ 11.7%.</li><li>1993 (NEJM): vitamin E supplement users had a 34% (Nurses' Health Study) and 39% (Health Professionals Follow-up Study) lower risk of cardiac events.</li><li>HOPE (NEJM 2000): 9,541 high-risk patients randomized to 400 IU vitamin E or placebo for about 4.5 years; no effect on cardiovascular outcomes. HOPE-TOO (JAMA 2005): more heart failure in the vitamin E group.</li><li>USPSTF (June 2022): recommends against beta carotene or vitamin E supplements for preventing cardiovascular disease or cancer (grade D).</li><li>Not medical advice. The page says so to students.</li></ul>`});
+})();
+</script>
+</body>
+</html>

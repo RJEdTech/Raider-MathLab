@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find a link in our class · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202612011">
+<style>
+.od{max-width:1100px}
+.od h2{font-size:26px;margin:4px 0 4px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+.step h3{margin:0 0 8px;font-size:19px;display:flex;gap:10px;align-items:center}
+.step h3 .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--rj);color:#fff;font-size:15px}
+.step.off{opacity:.55}
+.step textarea{width:100%;min-height:120px;font:14px/1.4 "Cascadia Mono",Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row select{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card2);max-width:100%}
+.note{font-size:14px;color:var(--muted)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--rj-ink);font-weight:700}
+table.pairs{border-collapse:collapse;width:100%;table-layout:fixed;word-break:break-word;font-size:15px;margin-top:8px}
+table.pairs th,table.pairs td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+table.pairs th{color:var(--muted);font-weight:600;font-size:13px}
+table.pairs tr.pick{cursor:pointer}table.pairs tr.pick:hover{background:var(--card2)}
+.rbar{display:inline-block;max-width:60%;height:10px;border-radius:5px;vertical-align:middle}
+.lock{background:var(--card2);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+#sc{width:100%;max-width:560px;aspect-ratio:4/3;display:block;border:1px solid var(--line);border-radius:10px;background:var(--paper);margin-top:10px}
+</style>
+</head>
+<body>
+<header class="mast"><div class="mast-in"><a href="index.html"><img class="rjmark" alt="RJ" src="rj-mark.png"><div><h1>Raider MathLab</h1><p class="tag">Patterns in data · our class</p></div></a><a class="up" href="../index.html">All MathLab tools</a></div></header>
+<main class="wrap od">
+  <p class="eyebrow">Correlation r, searching many pairs and checking on new data · Statistics · AP Statistics · Algebra 1</p>
+  <h2>Find a link in our class</h2>
+  <p>Your class answers a short, anonymous survey. You <b>predict a link before you see any numbers</b>, then search every pair of questions, then check whether the strongest links hold up on the half of the class you held back. Everything stays in this browser tab: nothing is uploaded or saved.</p>
+
+  <section class="step" id="s1"><h3><span class="n">1</span>Load the data</h3>
+    <div class="row"><button class="btn primary" id="sample">Use a sample class</button><span class="note">or paste your class’s numbers below (first row = the question names)</span></div>
+    <textarea id="paste" placeholder="height_in	shoe_size	sleep_hours&#10;65	9	7.5&#10;70	11	6&#10;…"></textarea>
+    <div class="row"><button class="btn" id="load">Load what I pasted</button><span id="loadMsg" class="note" aria-live="polite"></span></div>
+  </section>
+
+  <section class="step off" id="s2"><h3><span class="n">2</span>Predict first</h3>
+    <p>Before you see any numbers, pick two questions you think are linked, and say how.</p>
+    <div class="row"><select id="pA" aria-label="first question"></select><span>and</span><select id="pB" aria-label="second question"></select>
+      <select id="pD" aria-label="direction"><option value="up">go up together</option><option value="down">one goes up, the other down</option><option value="none">are not linked</option></select>
+      <button class="btn primary" id="lockBtn">Lock my prediction</button></div>
+    <div id="lockMsg"></div>
+  </section>
+
+  <section class="step off" id="s3"><h3><span class="n">3</span>Search every pair</h3>
+    <p>The page splits the class at random: one half to <b>find</b> links, the other half held back to <b>check</b> them. It searches every pair of questions in the finding half.</p>
+    <div class="row"><button class="btn primary" id="searchBtn">Split the class and search</button><span id="searchMsg" class="note" aria-live="polite"></span></div>
+    <div id="pairs"></div>
+  </section>
+
+  <section class="step off" id="s4"><h3><span class="n">4</span>Check on the held-back half</h3>
+    <p>A link that is real should show up again in students it has never seen. A link that came from searching usually does not.</p>
+    <div class="row"><button class="btn primary" id="checkBtn">Check the top 5</button></div>
+    <div id="check"></div>
+    <canvas id="sc" width="800" height="600" aria-label="scatterplot of the selected pair"></canvas>
+    <p class="note" id="scNote">Click any pair in a table to see its scatterplot.</p>
+  </section>
+
+  <section class="step off" id="s5"><h3><span class="n">5</span>Your prediction, and your write-up</h3>
+    <div id="mine"></div>
+    <div class="row"><button class="btn primary" id="copyBtn">Copy my results for Canvas</button><span id="copyMsg" class="note" aria-live="polite"></span></div>
+    <textarea id="copyOut" hidden readonly aria-label="Your results, ready to copy"></textarea>
+  </section>
+
+  <details class="teach"><summary>For teachers: how to run it with your class</summary>
+    <h4>Make the survey (about 10 minutes)</h4>
+    <ol><li>In Microsoft Forms, make an anonymous form with 8 to 12 questions that have number answers. Keep them harmless. Good ones: height in inches, shoe size, hand span in cm, hours of sleep last night, minutes to get to school, number of siblings, slices of pizza you could eat, songs on your favorite playlist, minutes of homework last night, birth month.</li>
+      <li>Do not ask for names, grades, weight, or anything personal or sensitive.</li>
+      <li>After students answer, open the responses in Excel, delete the ID, time and name columns, and copy the remaining columns <b>including the header row</b>. Paste them in step 1, or post them for students to paste.</li></ol>
+    <h4>What to look for</h4><ul><li>Height, shoe size and hand span usually link for real (they hold up on the held-back half). Most other “links” from the search fade on the check.</li><li>With half of a class of about 28, chance alone gives an r of 0.5 or more in roughly 1 pair in 14, and 10 questions make 45 pairs: expect a few “strong” links from luck.</li><li>Pairs with a blank in either answer are skipped for that pair only.</li></ul>
+    <p>Pairs with the story page <a href="linked.html">Linked, or just luck?</a> It supplements your lesson; it does not replace it.</p></details>
+  <p class="foot">RJ Ed Tech · Raider MathLab · &copy; 2026 Jason Beyer, RJ Ed Tech · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></p>
+</main>
+<script src="kit.js?v=202612011"></script>
+<script src="datakit.js?v=202612012"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),{corr,gauss,r2}=DK,esc=PS.u.esc;
+let D=null,pred=null,split=null,results=null,checked=null,view=null;
+PS.palette();
+const STRONG=.5,HOLD=.3;
+function sample(){const R=PS.u.rnd(2026),rows=[];for(let i=0;i<28;i++){const h=66+4*gauss(R);
+    rows.push([Math.round(h),Math.round((9.5+.35*(h-66)+1.1*gauss(R))*2)/2,Math.round((19+.28*(h-66)+1.3*gauss(R))*10)/10,Math.round((7.2+1*gauss(R))*2)/2,Math.max(2,Math.round(18+8*gauss(R))),Math.min(6,Math.max(0,Math.round(1.6+1.3*gauss(R)))),Math.min(8,Math.max(1,Math.round(3.5+1.5*gauss(R)))),Math.max(10,Math.round(120+60*gauss(R))),1+Math.floor(R()*12),Math.max(0,Math.round(60+25*gauss(R)))]);}
+  return{names:['height_in','shoe_size','hand_span_cm','sleep_hours','minutes_to_school','siblings','pizza_slices','playlist_songs','birth_month','homework_minutes'],rows};}
+function parse(txt){const lines=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim());if(lines.length<6)return{err:'Paste a header row and at least 5 rows of answers.'};
+  const dl=lines[0].includes('\t')?'\t':(lines[0].includes(';')?';':',');const head=lines[0].split(dl).map(s=>s.trim());const body=lines.slice(1).map(l=>l.split(dl).map(s=>s.trim()));
+  const num=s=>{const t=String(s==null?'':s).replace(/[^0-9.\-]/g,'');if(t===''||t==='-'||t==='.')return NaN;const v=Number(t);return isFinite(v)?v:NaN;};
+  const keep=[];head.forEach((h,j)=>{const vals=body.map(r=>num(r[j]));const ok=vals.filter(v=>!isNaN(v)).length;if(ok>=Math.max(5,body.length*.6))keep.push(j);});
+  if(keep.length<2)return{err:'I need at least two columns with number answers.'};
+  return{names:keep.map(j=>head[j]||('question '+(j+1))),rows:body.map(r=>keep.map(j=>num(r[j]))),dropped:head.length-keep.length};}
+function setData(d,msg){D=d;pred=null;split=null;results=null;checked=null;view=null;$('loadMsg').textContent=msg;
+  ['pA','pB'].forEach((id,k)=>{$(id).innerHTML=D.names.map((n,i)=>`<option value="${i}" ${i===k?'selected':''}>${esc(n)}</option>`).join('');});
+  $('s2').classList.remove('off');['s3','s4','s5'].forEach(id=>$(id).classList.add('off'));$('lockMsg').innerHTML='';$('pairs').innerHTML='';$('check').innerHTML='';$('mine').innerHTML='';draw();}
+const col=(rows,j)=>rows.map(r=>r[j]);
+function pairR(rows,a,b){const x=[],y=[];rows.forEach(r=>{if(!isNaN(r[a])&&!isNaN(r[b])){x.push(r[a]);y.push(r[b]);}});return{r:x.length>=3?corr(x,y):0,n:x.length,x,y};}
+function bar(r){const w=Math.round(Math.abs(r)*110);return `<span class="rbar" style="width:${w}px;background:${r>=0?'var(--blue)':'var(--orange)'}"></span> ${r2(r)}`;}
+
+$('sample').onclick=()=>{const s=sample();$('paste').value=[s.names.join('\t')].concat(s.rows.map(r=>r.join('\t'))).join('\n');setData(s,`Sample class loaded: ${s.rows.length} students, ${s.names.length} questions. (Made up for practice.)`);};
+$('load').onclick=()=>{const d=parse($('paste').value);if(d.err){$('loadMsg').textContent=d.err;return;}setData(d,`Loaded ${d.rows.length} students and ${d.names.length} number questions`+(d.dropped?` (${d.dropped} column(s) without numbers skipped).`:'.'));};
+$('lockBtn').onclick=()=>{if(!D)return;const a=+$('pA').value,b=+$('pB').value;if(a===b){$('lockMsg').innerHTML='<p class="no">Pick two different questions.</p>';return;}
+  pred={a,b,d:$('pD').value,at:new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};
+  $('lockMsg').innerHTML=`<div class="lock">Locked at ${pred.at}: <b>${esc(D.names[a])}</b> and <b>${esc(D.names[b])}</b> ${$('pD').selectedOptions[0].text}.</div>`;
+  ['pA','pB','pD','lockBtn'].forEach(id=>$(id).disabled=true);$('s3').classList.remove('off');};
+$('searchBtn').onclick=()=>{if(!pred)return;const idx=D.rows.map((_,i)=>i).sort(()=>Math.random()-.5),h=Math.ceil(idx.length/2);
+  split={find:idx.slice(0,h).map(i=>D.rows[i]),hold:idx.slice(h).map(i=>D.rows[i])};const k=D.names.length;results=[];
+  for(let a=0;a<k;a++)for(let b=a+1;b<k;b++){const q=pairR(split.find,a,b);results.push({a,b,r:q.r,n:q.n});}
+  results.sort((p,q)=>Math.abs(q.r)-Math.abs(p.r));const strong=results.filter(q=>Math.abs(q.r)>=STRONG).length;
+  $('searchMsg').textContent=`${k} questions make ${k*(k-1)/2} pairs. Searched ${split.find.length} students. Strong links (r at least ${STRONG} or at most −${STRONG}): ${strong}.`;
+  $('pairs').innerHTML=`<table class="pairs"><tr><th>pair</th><th>r in the finding half</th></tr>${results.map((q,i)=>`<tr class="pick" data-a="${q.a}" data-b="${q.b}" data-h="find"><td>${esc(D.names[q.a])} · ${esc(D.names[q.b])}</td><td>${bar(q.r)}</td></tr>`).slice(0,12).join('')}</table><p class="note">Showing the 12 strongest of ${results.length}.</p>`;
+  $('s4').classList.remove('off');checked=null;$('check').innerHTML='';view={a:results[0].a,b:results[0].b,h:'find'};draw();};
+$('checkBtn').onclick=()=>{if(!results)return;checked=results.slice(0,5).map(q=>{const h=pairR(split.hold,q.a,q.b);const held=Math.sign(h.r)===Math.sign(q.r)&&Math.abs(h.r)>=HOLD;return Object.assign({},q,{r2:h.r,held});});
+  $('check').innerHTML=`<table class="pairs"><tr><th>pair</th><th>finding half</th><th>held-back half</th><th></th></tr>${checked.map(q=>`<tr class="pick" data-a="${q.a}" data-b="${q.b}" data-h="hold"><td>${esc(D.names[q.a])} · ${esc(D.names[q.b])}</td><td>${bar(q.r)}</td><td>${bar(q.r2)}</td><td class="${q.held?'ok':'no'}">${q.held?'holds up':'fades'}</td></tr>`).join('')}</table>
+    <p class="note">“Holds up” here means the same direction and r of at least ${HOLD} on the held-back half.</p>`;
+  $('s5').classList.remove('off');mine();};
+function mine(){const all=pairR(D.rows,pred.a,pred.b),f=pairR(split.find,pred.a,pred.b),h=pairR(split.hold,pred.a,pred.b);const r=all.r;
+  const got=pred.d==='up'?r>=.3:pred.d==='down'?r<=-.3:Math.abs(r)<.3;
+  $('mine').innerHTML=`<p>You predicted <b>${esc(D.names[pred.a])}</b> and <b>${esc(D.names[pred.b])}</b> ${pred.d==='up'?'go up together':pred.d==='down'?'move opposite ways':'are not linked'}, before seeing any numbers.</p>
+   <p>Whole class: r = <b>${r2(r)}</b> (finding half ${r2(f.r)}, held-back half ${r2(h.r)}). <span class="${got?'ok':'no'}">${got?'Your prediction matched.':'Your prediction did not match.'}</span></p>
+   <p class="note">Either way, your prediction counts more than any link found by the search: you named it first, so it was one honest test, not the best of ${results.length} tries.</p>`;
+  view={a:pred.a,b:pred.b,h:'all'};draw();}
+document.addEventListener('click',e=>{const tr=e.target.closest('tr.pick');if(!tr)return;view={a:+tr.dataset.a,b:+tr.dataset.b,h:tr.dataset.h};draw();});
+function draw(){const cv=$('sc'),c=cv.getContext('2d');PS.palette();const P=PS.P;c.setTransform(1,0,0,1,0,0);c.fillStyle=P.paper;c.fillRect(0,0,800,600);
+  if(!D||!view){$('scNote').textContent='Click any pair in a table to see its scatterplot.';return;}
+  const rows=view.h==='find'?split.find:view.h==='hold'?split.hold:D.rows,q=pairR(rows,view.a,view.b);if(q.n<2)return;
+  const x0=Math.min(...q.x),x1=Math.max(...q.x),y0=Math.min(...q.y),y1=Math.max(...q.y),px=70,py=30,pw=700,ph=500,X=v=>px+(x1>x0?(v-x0)/(x1-x0):.5)*pw,Y=v=>py+ph-(y1>y0?(v-y0)/(y1-y0):.5)*ph;
+  c.strokeStyle=P.axis;c.lineWidth=2;c.beginPath();c.moveTo(px,py);c.lineTo(px,py+ph);c.lineTo(px+pw,py+ph);c.stroke();
+  q.x.forEach((v,i)=>PS.dot(c,X(v)+((i*37)%7-3),Y(q.y[i])+((i*53)%7-3),9,P.violet,P.paper,2));
+  c.font='600 20px "Segoe UI",sans-serif';c.fillStyle=P.fg;c.fillText(D.names[view.a]+' →',px+pw-c.measureText(D.names[view.a]+' →').width,py+ph+40);c.save();c.translate(px-30,py+c.measureText(D.names[view.b]).width);c.rotate(-Math.PI/2);c.fillText(D.names[view.b]+' →',0,0);c.restore();
+  $('scNote').textContent=`${D.names[view.a]} and ${D.names[view.b]}, ${view.h==='find'?'finding half':view.h==='hold'?'held-back half':'whole class'}: r = ${r2(q.r)}, ${q.n} students.`;}
+$('copyBtn').onclick=()=>{if(!pred||!checked)return;const all=pairR(D.rows,pred.a,pred.b);
+  const t=['Find a link in our class: my results',`My prediction (locked at ${pred.at}, before seeing data): ${D.names[pred.a]} and ${D.names[pred.b]} ${pred.d==='up'?'go up together':pred.d==='down'?'move opposite ways':'are not linked'}. Whole class r = ${r2(all.r).replace('−','-')}.`,
+    `The search checked ${results.length} pairs in half the class and found ${results.filter(q=>Math.abs(q.r)>=STRONG).length} strong links.`,'Top 5 on the held-back half:'].concat(checked.map(q=>`- ${D.names[q.a]} and ${D.names[q.b]}: ${r2(q.r).replace('−','-')} then ${r2(q.r2).replace('−','-')} (${q.held?'holds up':'fades'})`)).concat(['What I learned: ']).join('\n');
+  const out=$('copyOut');out.value=t;const fail=()=>{out.hidden=false;out.focus();out.select();$('copyMsg').textContent='Select the text below and copy it.';};
+  try{navigator.clipboard.writeText(t).then(()=>{$('copyMsg').textContent='Copied. Paste it into Canvas and finish the last line.';},fail);}catch(_){fail();}};
+window.addEventListener('resize',draw);
+if(/github\.io$/.test(location.hostname)){const s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://rjedtech.goatcounter.com/count');document.head.appendChild(s);}
+window.__od={get D(){return D;},get results(){return results;},get checked(){return checked;}};
+})();
+</script>
+</body>
+</html>
