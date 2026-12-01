@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do small classes hurt scores? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202612011">
+<style>.story .frame{min-width:0}.story select{max-width:100%}</style>
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202612011"></script>
+<script src="datakit.js?v=202612012"></script>
+<script>
+/* Raider MathLab · Patterns in data: which way does the arrow point? (Dec 1, 2026). When struggling students are placed
+   in smaller classes, small classes show lower scores even if they help. Tennessee's Project STAR (1985) used a lottery
+   instead; small classes helped, most for Black students and students from low-income families. The school is a model. */
+(function(){
+'use strict';
+const {clamp,lerp}=PS.u,T=PS.text,P=PS.P,{mean,gauss}=DK;
+const f1=x=>(Math.round(x*10)/10).toFixed(1);
+const FALL=(()=>{const R=PS.u.rnd(12);return[...Array(120)].map(()=>Math.round(clamp(60+12*gauss(R),25,98)));})();
+const GROW=(()=>{const R=PS.u.rnd(13);return FALL.map(()=>3*gauss(R));})();
+/* class assignment: 'principal' puts the 30 lowest fall scores in two small classes; 'lottery' draws 30 at random */
+function assign(how,R){const idx=FALL.map((v,i)=>i);let small;if(how==='principal')small=idx.slice().sort((a,b)=>FALL[a]-FALL[b]).slice(0,30);
+  else{R=R||Math.random;const sh=idx.slice();for(let i=sh.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]];}small=sh.slice(0,30);}
+  const isS=new Set(small);const spring=FALL.map((v,i)=>v+5+(isS.has(i)?3:0)+GROW[i]);
+  const g=sel=>idx.filter(sel);const S1=g(i=>isS.has(i)),R1=g(i=>!isS.has(i));
+  return{isS,spring,small:S1,reg:R1,fS:mean(S1.map(i=>FALL[i])),fR:mean(R1.map(i=>FALL[i])),sS:mean(S1.map(i=>spring[i])),sR:mean(R1.map(i=>spring[i]))};}
+const PRIN=assign('principal');
+function fresh(){return{gut:null,step:0,arrow:false,ruleOK:false,lot:null,tap:null,wp:null,view:'scores',seenView:{scores:false,college:false},ST:{}};}
+const S=fresh();function reset(s){Object.assign(s,fresh());}
+
+/* ---------- drawing ---------- */
+const scol=v=>{const t=clamp((v-30)/65,0,1);return `hsl(${lerp(8,210,t)},${P.dark?55:60}%,${P.dark?lerp(42,58,t):lerp(55,42,t)}%)`;};
+function rooms(c,A,o){o=o||{};const smallIdx=A?A.small:null;const classes=A?[A.small.slice(0,15),A.small.slice(15),A.reg.slice(0,30),A.reg.slice(30,60),A.reg.slice(60)]:[[...Array(120).keys()]];
+  if(!A){DK.frame(c,40,130,1120,500,P.card2);T(c,'120 students, fall test scores',60,162,{s:16,w:700});FALL.forEach((v,i)=>{const x=80+(i%20)*54,y=200+Math.floor(i/20)*68;DK.person(c,x,y,15,scol(v));T(c,String(v),x,y+30,{s:11,a:'center',c:P.muted});});return;}
+  const W=[170,170,240,240,240];let x=40;classes.forEach((cl,k)=>{const w=W[k];DK.frame(c,x,130,w,500,P.card2);T(c,k<2?'Small class':'Regular class',x+w/2,156,{s:14,w:700,a:'center',c:k<2?P.blue:P.fg});T(c,cl.length+' students',x+w/2,176,{s:12,a:'center',c:P.muted});
+    const cols=k<2?3:5;cl.forEach((i,j)=>{const px=x+w/2-(cols-1)*20+(j%cols)*40,py=212+Math.floor(j/cols)*50;DK.person(c,px,py,12,scol(o.spring?A.spring[i]:FALL[i]));});
+    const avg=mean(cl.map(i=>o.spring?A.spring[i]:FALL[i]));T(c,'avg '+f1(avg),x+w/2,612,{s:16,w:700,a:'center'});x+=w+12;});}
+function compare(c,A,x,y,w,h,mode){const L=mode==='growth'?[{v:A.sS-A.fS,top:'+'+f1(A.sS-A.fS),label:'small classes',col:P.blue},{v:A.sR-A.fR,top:'+'+f1(A.sR-A.fR),label:'regular classes',col:P.ghost}]:
+  [{v:A.sS,top:f1(A.sS),label:'small classes',col:P.blue},{v:A.sR,top:f1(A.sR),label:'regular classes',col:P.ghost}];DK.bars(c,x,y,w,h,L,{max:mode==='growth'?10:90,gap:50});}
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'lottery',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#16181c':'#eef0f2';c.fillRect(0,0,1200,675);DK.frame(c,60,40,680,430);T(c,'District report: spring test scores',90,84,{s:20,w:800});
+    compare(c,PRIN,120,130,560,280,'level');DK.head(c,'Small classes scored lower!',90,400,620,{s:20});
+    if(id==='gut'){DK.frame(c,780,40,380,430);PS.wrap(c,'What explains the chart?',802,86,340,{s:20,w:700});if(S.gut)PS.wrap(c,'You said: '+{hurt:'small classes hurt learning',placed:'struggling students were put in small classes',none:'class size does not matter'}[S.gut],802,180,340,{s:18,w:700,c:P.magenta});}
+    else PS.wrap(c,'A made-up district, but charts like this are common.',60,520,1080,{s:16,c:P.muted});return;}
+  if(id==='build'){DK.frame(c,20,20,1160,635);const A=S.step>=1?PRIN:null;T(c,['Fall: every student takes a test','The principal places students','Spring: everyone grows','Compare spring scores'][Math.min(S.step,3)],40,64,{s:19,w:700});
+    T(c,'darker blue = higher score · red = lower',1160,64,{s:13,a:'right',c:P.muted});
+    if(S.step<3)rooms(c,A,{spring:S.step>=2});
+    else{compare(c,PRIN,80,140,520,420,'level');if(S.arrow){PS.card(c,680,150,460,300,{fill:P.card2});T(c,'Which way the arrow points',910,190,{s:17,w:700,a:'center'});
+      PS.card(c,720,240,170,70,{fill:P.card,stroke:P.rj,lw:3});T(c,'low fall score',805,282,{s:16,w:700,a:'center'});PS.card(c,930,240,170,70,{fill:P.card,stroke:P.blue,lw:3});T(c,'small class',1015,282,{s:16,w:700,a:'center'});
+      PS.arrow(c,892,275,926,275,{c:P.fg,lw:4});PS.wrap(c,'The score came first. It put students in the small classes.',910,360,400,{s:16,a:'center',c:P.muted});}}
+    return;}
+  if(id==='rule'){DK.frame(c,20,20,1160,635);T(c,'Compare growth, not just the spring score',44,62,{s:19,w:700});
+    DK.frame(c,40,90,540,540,P.card2);T(c,'Spring score',310,122,{s:16,w:700,a:'center'});compare(c,PRIN,70,150,480,400,'level');
+    DK.frame(c,600,90,560,540,P.card2);T(c,'Growth from fall to spring',880,122,{s:16,w:700,a:'center'});
+    if(S.ruleOK)compare(c,PRIN,630,150,500,400,'growth');else{T(c,'small classes: fall '+f1(PRIN.fS)+' → spring '+f1(PRIN.sS),880,300,{s:18,a:'center'});T(c,'growth = ?',880,350,{s:22,w:700,a:'center',c:P.muted});}return;}
+  if(id==='lottery'){DK.frame(c,20,20,1160,635);if(!S.lot){T(c,'Tennessee, 1985: draw lots for the small classes',600,330,{s:22,a:'center',c:P.muted});return;}
+    rooms(c,S.lot,{spring:true});DK.head(c,'Lottery: small '+f1(S.lot.sS)+' vs regular '+f1(S.lot.sR)+' in spring',300,60,600,{s:17});return;}
+  if(id==='again'){DK.frame(c,20,20,1160,635);T(c,'Two ways the arrow can point',44,62,{s:19,w:700});
+    const dia=(x,y,a,b,l,col)=>{PS.card(c,x,y,200,70,{fill:P.card2});T(c,a,x+100,y+42,{s:16,w:700,a:'center'});PS.card(c,x+300,y,200,70,{fill:P.card2});T(c,b,x+400,y+42,{s:16,w:700,a:'center'});PS.arrow(c,x+204,y+35,x+296,y+35,{c:col,lw:4});T(c,l,x+250,y-12,{s:14,a:'center',c:col,w:700});};
+    dia(100,140,'small class','higher scores','what people hoped',P.good);dia(100,320,'low scores','small class','what the principal did',P.rj);
+    PS.wrap(c,'Same link in the data, opposite arrows. Only a fair test (or careful timing) can tell them apart.',640,180,480,{s:18});return;}
+  if(id==='who'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);
+    if(!S.wp){T(c,'Tennessee wanted to know before paying for smaller classes. What should it do?',40,60,{s:18,w:700});DK.cards(c,WC,S.wp,t);}
+    else{DK.frame(c,20,20,840,635);if(S.view==='scores'){T(c,'Project Challenge: the 17 poorest districts got small K–3 classes',44,58,{s:16,w:700});
+        const L=v=>80+v*7;c.strokeStyle=P.axis;c.lineWidth=3;c.beginPath();c.moveTo(L(0),300);c.lineTo(L(100),300);c.stroke();T(c,'rank among 139 districts (higher = better)',440,350,{s:14,a:'center',c:P.muted});
+        T(c,'below average',L(20),330,{s:13,a:'center',c:P.muted});T(c,'above average',L(80),330,{s:13,a:'center',c:P.muted});PS.dot(c,L(22),300,14,P.rj);PS.arrow(c,L(26),270,L(64),270,{c:P.good,lw:4});PS.dot(c,L(68),300,14,P.good);
+        T(c,'before',L(22),250,{s:14,a:'center',w:700});T(c,'after',L(68),250,{s:14,a:'center',w:700});PS.wrap(c,'In reading and math, these districts moved from well below average to above average.',440,430,760,{s:17,a:'center'});}
+      else{T(c,'Years later: extra students who went to college, per 100 (STAR lottery)',44,58,{s:16,w:700});
+        DK.bars(c,70,110,760,420,[{v:2.7,top:'+2.7',label:'all students',col:P.blue},{v:5.8,top:'+5.8',label:'Black students',col:P.violet},{v:4.4,top:'+4.4',label:'free-lunch students',col:P.orange},{v:7.3,top:'+7.3',label:'poorest third of schools',col:P.good}],{max:8,gap:40});}}
+    DK.timeline(c,'Draw lots, then follow up',[['🏛️','1985: Tennessee asks for proof first'],['🎲','Lottery in 79 schools'],['👧','About 11,600 students, K–3'],['🪑','Small 13–17 vs regular 22–25'],['📈','Biggest gains: Black and low-income students'],['🎓','Decades later: more went to college'],['💸','Hard part: more teachers and rooms cost a lot']],['Mosteller, Future of Children 1995;','Dynarski, Hyman & Schanzenbach 2013 (NBER)']);return;}
+  if(id==='story'){DK.frame(c,20,20,1160,635);rooms(c,PRIN,{spring:true});}
+}
+const WC=[{v:'survey',l:'Survey schools as they are',x:40,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<3;i++){PS.rr(c,x+40+i*60,y+60,50,110,6);c.fillStyle=P.ghost;c.fill();}}},
+  {v:'lottery',l:'Draw lots for small classes',x:315,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{PS.rr(c,x+70,y+50,110,120,10);c.fillStyle='#e0a91b';c.fill();T(c,'?',x+125,y+130,{s:60,w:800,a:'center',c:'#6b4a0c'});}},
+  {v:'ask',l:'Ask the teachers',x:590,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<3;i++)DK.person(c,x+70+i*55,y+130,22,P.ghost);}}];
+
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Small classes scored lower. Do small classes hurt?',sub:'<p>A district report shows students in small classes scored lower in the spring than students in regular classes.</p><p>Before you decide, run a school and watch how the classes got filled.</p>',ok:true,room:'<b>In class:</b> how does your school decide who goes in which class?'};
+  case 'gut':return{cap:S.gut?'Hold that thought.':'Your gut: what explains the chart?',sub:S.gut?'Next, run the school.':'Pick one.',ctl:PS.picks('gut',[['hurt','Small classes hurt learning'],['placed','Struggling students were put in small classes'],['none','Class size does not matter']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> vote before you open the school.'};
+  case 'build':{const d=[S.step>=1,S.step>=2,S.step>=3,S.arrow];return{cap:S.arrow?'The score came first.':'Run a school for one year.',
+    sub:PS.miss([['Let the principal place the students.',d[0]],['Fast-forward to spring.',d[1]],['Compare spring scores.',d[2]],['Ask which came first.',d[3]]])+(d[2]?`<p style="margin-top:8px">Small classes: ${f1(PRIN.sS)}. Regular: ${f1(PRIN.sR)}. Small classes look worse, yet in this school a small class adds 3 points of growth. The principal put the students with the lowest fall scores in the small classes. That is <span class="term">reverse causation</span>: the score caused the class, not the other way around.</p>`:''),
+    ctl:!d[0]?'<button class="btn primary" data-act="step">Place the students</button>':!d[1]?'<button class="btn primary" data-act="step">Fast-forward to spring</button>':!d[2]?'<button class="btn primary" data-act="step">Compare spring scores</button>':!d[3]?'<button class="btn primary" data-act="arrow">Which came first?</button>':'',ok:d[3],room:'<b>In class:</b> students who go to tutoring have lower grades. Does tutoring hurt?'};}
+  case 'rule':return{cap:S.ruleOK?'Small classes grew more.':'Find the rule: measure the change.',
+    sub:'<p>The spring score mixes where students started with how much they grew. Growth = spring − fall takes the starting point out.</p>'+(S.ruleOK?`<p>Small classes grew ${f1(PRIN.sS-PRIN.fS)} points; regular classes grew ${f1(PRIN.sR-PRIN.fR)}. The extra growth is the 3 points the small classes add in this model.</p>`:PS.ask('ru',`Small classes: fall ${f1(PRIN.fS)}, spring ${f1(PRIN.sS)}. Growth =`,'ruIn','Check',80)),ok:S.ruleOK,room:'<b>In class:</b> why might growth still not settle it? (Hint: who chose the students?)'};
+  case 'lottery':return{cap:S.lot?'Draw lots, and the arrow can only point one way.':'Test it: draw lots for the small classes.',
+    sub:'<p>If a lottery picks who gets a small class, a student’s score cannot decide it. Then a difference in spring can only come from the class (or luck).</p>'+(S.lot?'<p>Draw a few times. Now the small classes come out ahead.</p><p>Tennessee did exactly this. Starting in 1985, Project STAR used lotteries in 79 schools to place about 11,600 students in kindergarten through third grade in small classes (13 to 17 students) or regular ones (22 to 25).</p>':''),
+    ctl:`<button class="btn ${S.lot?'':'primary'}" data-act="lot">${S.lot?'Draw again':'Draw lots'}</button>`,ok:!!S.lot,room:'<b>In class:</b> is a lottery fair to the students who don’t get a small class? What would make it fair?'};
+  case 'again':return{cap:S.tap==='arrow'?'Ask which came first.':'Think again: which way does the arrow point?',
+    sub:'<p>Students who visit the counselor more often report more stress. Which arrow is more likely?</p>'+PS.picks('tap',[['visits','Counselor visits cause stress'],['arrow','Stress leads students to visit the counselor'],['none','There is no link']],S.tap)+(S.tap==='arrow'?'<p>Like the small classes, help goes where the need is, so help and need show up together. Ask which came first before you blame the help.</p>':''),ok:S.tap==='arrow',room:'<b>In class:</b> cities with more firefighters have more fires. Which way does that arrow point?'};
+  case 'who':return{cap:!S.wp?'Who is doing this: people who test before they spend.':(S.seenView.scores&&S.seenView.college?'Small classes helped most where help was needed most.':'Look at what happened next.'),
+    sub:!S.wp?'<p>Tap a picture: Tennessee wanted to know whether small classes work before paying for them statewide. What should it do?</p>':`<p><b>${S.wp==='lottery'?'Right:':'Not quite:'}</b> surveys and opinions mix up which came first. A lottery cannot.</p>`+PS.miss([['See what the poorest districts did with small classes.',S.seenView.scores],['Follow the STAR students to college.',S.seenView.college]])+(S.seenView.scores&&S.seenView.college?'<p>The legislature paid for the experiment because small classes are expensive. In Project Challenge, the state’s 17 poorest districts then got small classes in kindergarten through third grade and rose in rank among Tennessee’s 139 districts. Researchers followed STAR students for decades: being placed in a small class raised college attendance, by 2.7 percentage points overall and more for Black students and students eligible for free lunch.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.harvardmagazine.com/2019/08/case-for-smaller-classes" target="_blank" rel="noopener">Harvard Magazine: the case for smaller classes ↗</a> · <a href="https://www.nber.org/system/files/working_papers/w17533/w17533.pdf" target="_blank" rel="noopener">NBER: STAR students and college ↗</a></p>':''),
+    ctl:!S.wp?PS.picks('wp',WC.map(c=>[c.v,c.l]),S.wp):PS.picks('view',[['scores','The poorest districts'],['college','Years later: college']],S.view),ok:S.seenView.scores&&S.seenView.college,next:'Tell the story',room:'<b>In class:</b> if small classes help most where need is greatest, where should a state put them first?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+
+function act(S,a,v){
+  if(a==='gut')S.gut=v;
+  else if(a==='step')S.step++;
+  else if(a==='arrow')S.arrow=true;
+  else if(a==='lot')S.lot=assign('lottery');
+  else if(a==='tap')S.tap=v;
+  else if(a==='wp'){S.wp=v;S.seenView.scores=true;}
+  else if(a==='view'){S.view=v;S.seenView[v]=true;}}
+function submit(S,f,num){if(f==='ru'){const n=num('ruIn'),want=+f1(PRIN.sS)-+f1(PRIN.fS);if(Math.abs(n-want)<.15){S.ruleOK=true;return true;}
+  PS.fb('ruIn',Math.abs(n+want)<.15?'Subtract fall from spring, not spring from fall.':Math.abs(n-PRIN.sS)<.2?'That is the spring score. Subtract the fall score.':`Spring minus fall: ${f1(PRIN.sS)} − ${f1(PRIN.fS)}.`);return false;}}
+function down(S,p,id){if(id==='who'&&!S.wp){const v=DK.hit(WC,p);if(v){S.wp=v;S.seenView.scores=true;PS.ui();}}return false;}
+function hover(S,p,id){return id==='who'&&!S.wp&&DK.hit(WC,p)?'point':'';}
+
+PS.run({id:'classsize',title:'Do small classes hurt scores?',short:'Small classes',minutes:13,tag:'Patterns in data · story version',partOf:DK.page(),
+  eyebrow:'Reverse causation, growth vs level and random assignment · Statistics · AP Statistics · Algebra 1',
+  pic:'A district chart where small classes score lower, a school where the principal places the lowest scorers in small classes, growth compared, a lottery for small classes, and Tennessee’s Project STAR.',
+  chapters:['Notice','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,act,submit,down,hover,
+  help:[{ask:'Nothing to do yet. Read the chart, then press Next.',another:'Blue is the small classes’ average spring score; gray is the regular classes.'},
+   {ask:'Pick what you think explains the chart.',another:'Think about who decides which students go into a small class.'},
+   {ask:'Press the buttons in order: place, fast-forward, compare, then ask which came first.',another:'Each person is a student, colored by test score. Watch where the red (low) scores go.'},
+   {ask:'Type the small classes’ growth: spring minus fall.',another:'Subtract the fall average from the spring average.'},
+   {ask:'Press “Draw lots” and compare the spring scores.',another:'Now a lottery, not the fall score, picks the small-class students.'},
+   {ask:'Pick which arrow is more likely.',another:'Who goes to see a counselor: students who feel fine, or students who feel stressed?'},
+   {ask:'Tap a picture, then look at both results.',another:'Project Challenge gave small classes to the poorest districts. STAR followed students to college.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the chart, the principal, growth, the lottery, and Tennessee.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{compare(c,PRIN,300,120,600,400,'level');},html:S=>`When I saw small classes scoring lower, I thought ${PS.sel('s_gut',['small classes hurt learning','struggling students were put in small classes','class size does not matter'])}.`},
+    {name:'The arrow',draw:c=>{PS.card(c,200,280,300,110,{fill:'#fff',stroke:'#c8102e',lw:4});T(c,'low score',350,345,{s:30,w:700,a:'center',fixed:true,c:'#222'});PS.card(c,700,280,300,110,{fill:'#fff',stroke:'#1b5fc4',lw:4});T(c,'small class',850,345,{s:30,w:700,a:'center',fixed:true,c:'#222'});PS.arrow(c,505,335,695,335,{c:'#222',lw:8,h:24});},html:S=>`The arrow pointed from ${PS.sel('s_arrow',['low scores to small classes','small classes to low scores'])}, because ${PS.txt('s_why','why?')}`},
+    {name:'Growth',draw:c=>{compare(c,PRIN,300,120,600,400,'growth');},html:S=>`Measuring growth showed the small classes grew ${PS.sel('s_grow',['more','less','the same'])}.`},
+    {name:'The lottery',draw:c=>{PS.rr(c,500,200,200,230,16);c.fillStyle='#e0a91b';c.fill();T(c,'?',600,370,{s:150,w:800,a:'center',fixed:true,c:'#6b4a0c'});},html:S=>`Tennessee settled it by ${PS.txt('s_lot','how?')}`}],
+    last:S=>`A link where I would ask which came first: ${PS.txt('s_mine','what?')}`,
+    prefill:S=>{const m={hurt:'small classes hurt learning',placed:'struggling students were put in small classes',none:'class size does not matter'};if(S.gut&&!S.ST.s_gut)S.ST.s_gut=m[S.gut];},
+    right:{s_arrow:v=>v==='low scores to small classes',s_grow:v=>v==='more'},
+    text:(S,g)=>[`1. When I saw small classes scoring lower, I thought ${g('s_gut')}.`,`2. The arrow pointed from ${g('s_arrow')}, because ${g('s_why')}`,`3. Measuring growth showed the small classes grew ${g('s_grow')}.`,`4. Tennessee settled it by ${g('s_lot')}`,`A link where I would ask which came first: ${g('s_mine')}`]},
+  test:[
+   {q:'A class averaged 44.0 in the fall and 52.5 in the spring. What was its growth?',answer:8.5,tol:.05,unit:'points',hint:'Spring minus fall.',step:4,stepName:'measure the change',why:'52.5 − 44.0 = 8.5.'},
+   {q:'Students who get tutoring have lower grades than students who do not. What is the most likely explanation?',choices:['Students with lower grades are the ones sent to tutoring','Tutoring lowers grades','Grades and tutoring are unrelated','Tutors grade harder'],answer:0,hint:'Which came first?',step:6,stepName:'which way the arrow points',why:'Reverse causation: need leads to help, so help and need show up together.'},
+   {q:'Why did Tennessee use a lottery to place students in small classes?',choices:['So a student’s past scores could not decide the class','To save money','Because teachers asked for it','To make classes bigger'],answer:0,hint:'What did the principal use to place students?',step:5,stepName:'draw lots',why:'Random assignment breaks the link between earlier scores and class size.'},
+   {q:'In STAR, small classes raised college attendance by 2.7 percentage points overall. Out of 1,000 students, about how many more went to college?',answer:27,tol:0,unit:'students',hint:'2.7 per 100.',step:7,stepName:'who is doing this',why:'2.7 per 100 = 27 per 1,000.'},
+   {q:'For Black students the STAR effect on college attendance was 5.8 percentage points. How many times the overall 2.7 is that, to one decimal?',answer:2.1,tol:.05,unit:'times',hint:'5.8 ÷ 2.7.',step:7,stepName:'who is doing this',why:'5.8 ÷ 2.7 ≈ 2.1, more than twice as large.'},
+   {q:'Cities with more firefighters have more fires. Which arrow is most likely?',choices:['Places with more fires hire more firefighters','Firefighters start fires','There is no link','Fires make firefighters taller'],answer:0,hint:'Help goes where the need is.',step:6,stepName:'which way the arrow points',why:'Need drives help, so the link runs from fires to firefighters.'}],
+  teach:`<h4>One idea, shown</h4><p>A link between two things can run backward: the outcome can cause the "treatment." Students run a school where the principal puts the lowest fall scorers in small classes, see small classes score lower even though they help, measure growth, draw lots instead (as Tennessee's Project STAR did), practice spotting backward arrows, and see STAR's long-run results.</p>
+   <h4>Notes</h4><ul><li>The school is a model: 120 students, fall scores around 60; everyone grows about 5 points and small classes add 3. Placement by lowest fall score makes small classes look worse in spring; a lottery shows them ahead.</li><li>Observational class-size studies face exactly this: lower-achieving children may be placed in smaller classes if smaller classes are thought to help (Goldstein and colleagues' review of class-size methods).</li><li>Project STAR (from 1985): about 11,600 students in 79 schools randomly assigned to small (13–17) or regular (22–25) classes in grades K–3 (Mosteller, The Future of Children, 1995). Project Challenge gave small K–3 classes to the 17 poorest districts, which rose from well below to above average in rank among 139 districts.</li><li>Dynarski, Hyman and Schanzenbach (NBER w17533): small-class assignment raised college attendance 2.7 percentage points; 5.8 for Black students, 4.4 for students eligible for free lunch, 7.3 in the poorest third of schools.</li></ul>`});
+})();
+</script>
+</body>
+</html>

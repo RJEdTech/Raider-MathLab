@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who is missing from the winners’ list? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202612011">
+<style>.story .frame{min-width:0}.story select{max-width:100%}</style>
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202612011"></script>
+<script src="datakit.js?v=202612012"></script>
+<script>
+/* Raider MathLab · Patterns in data: survivorship (Dec 1, 2026). 1,024 coin-flip investors, 32 perfect five-year records;
+   Wald's bombers; skill hiding among the lucky; scorekeepers who count the funds that closed (SPIVA) and the first index
+   fund (Bogle, 1976). Simplified models, not financial advice. */
+(function(){
+'use strict';
+const {clamp,lerp}=PS.u,T=PS.text,P=PS.P,{mean,gauss}=DK;
+const N=1024;
+function fresh(){return{gut:null,yr:0,alive:null,busy:false,showWin:false,ruleOK:false,armor:null,ghosts:false,mix:null,tap:null,
+  wp:null,count:'open',seenCount:{open:false,all:false},ST:{}};}
+const S=fresh();function reset(s){Object.assign(s,fresh());}
+
+/* ---------- planes (top view, a WWII four-engine bomber) ---------- */
+const HOLES=(()=>{const R=PS.u.rnd(9),h=[];const add=(n,x0,x1,y0,y1)=>{for(let i=0;i<n;i++)h.push([lerp(x0,x1,R()),lerp(y0,y1,R())]);};
+  add(26,-.95,-.42,-.06,.08);add(26,.42,.95,-.06,.08);add(30,-.06,.06,-.05,.62);add(12,-.28,.28,.66,.74);add(3,-.4,-.16,-.04,.06);return h;})();
+function plane(c,cx,cy,s,o){o=o||{};c.save();c.translate(cx,cy);c.scale(s,s);const metal=o.ghost?(P.dark?'rgba(140,150,160,.35)':'rgba(120,128,138,.35)'):(P.dark?'#8a929c':'#9aa3ad');
+  c.fillStyle=metal;c.strokeStyle=P.dark?'#2b2f36':'#5b636d';c.lineWidth=.008;
+  /* wings */c.beginPath();c.moveTo(-1,.02);c.lineTo(-.08,-.12);c.lineTo(.08,-.12);c.lineTo(1,.02);c.lineTo(1,.08);c.lineTo(.08,.06);c.lineTo(-.08,.06);c.lineTo(-1,.08);c.closePath();c.fill();c.stroke();
+  /* tail */c.beginPath();c.moveTo(-.3,.68);c.lineTo(-.05,.6);c.lineTo(.05,.6);c.lineTo(.3,.68);c.lineTo(.3,.74);c.lineTo(-.3,.74);c.closePath();c.fill();c.stroke();
+  /* fuselage */PS.rr(c,-.07,-.42,.14,1.18,.07);c.fill();c.stroke();
+  /* engines */[-.62,-.3,.3,.62].forEach(x=>{PS.rr(c,x-.045,-.2,.09,.2,.03);c.fillStyle=o.hitEngines?'#7a2a2a':(P.dark?'#5d646e':'#6d7580');c.fill();c.stroke();c.fillStyle=metal;});
+  /* cockpit */c.beginPath();c.ellipse(0,-.33,.05,.07,0,0,Math.PI*2);c.fillStyle=P.dark?'#4a6a8a':'#7fa6c9';c.fill();
+  if(o.holes)o.holes.forEach(([x,y])=>{c.beginPath();c.arc(x,y,.014,0,Math.PI*2);c.fillStyle='#1a1a1a';c.fill();});
+  if(o.armor==='holes'){c.fillStyle='rgba(200,16,46,.28)';[[-.95,-.06,.53,.14],[.42,-.06,.53,.14],[-.06,-.05,.12,.67]].forEach(([x,y,w,h])=>c.fillRect(x,y,w,h));}
+  if(o.armor==='blank'){c.fillStyle='rgba(27,115,57,.32)';[-.62,-.3,.3,.62].forEach(x=>c.fillRect(x-.06,-.22,.12,.24));c.beginPath();c.ellipse(0,-.33,.08,.1,0,0,Math.PI*2);c.fill();}
+  c.restore();}
+
+/* ---------- funds (a model) ---------- */
+function funds(){const R=PS.u.rnd(23),F=[...Array(100)].map(()=>({cum:0,open:true}));
+  for(let y=0;y<10;y++){F.forEach(f=>{if(f.open)f.cum+=-.5+4*gauss(R);});const open=F.filter(f=>f.open).sort((a,b)=>a.cum-b.cum),q=open.length/4;
+    open.forEach((f,i)=>{const pr=i<q?.056:i>=3*q?.014:.03;if(R()<pr)f.open=false;});}
+  const open=F.filter(f=>f.open),beatOpen=open.filter(f=>f.cum>0).length,beatAll=F.filter(f=>f.open&&f.cum>0).length;
+  return{F,open:open.length,beatOpen,shareOpen:beatOpen/open.length,shareAll:beatAll/100};}
+const FUNDS=funds();
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'wald',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function grid(c,x,y,w,h,alive,o){o=o||{};const cols=32,cw=w/cols,ch=h/32;for(let i=0;i<N;i++){const cx=x+(i%cols)*cw+cw/2,cy=y+Math.floor(i/cols)*ch+ch/2;const a=alive?alive[i]:true;
+  PS.dot(c,cx,cy,Math.min(cw,ch)*.36,a?(o.win&&a?'#e0a91b':P.violet):(P.dark?'#2c2f36':'#e3e4e7'));}}
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#16181c':'#eef0f2';c.fillRect(0,0,1200,675);
+    PS.rr(c,380,20,440,640,38);c.fillStyle='#1b1b1e';c.fill();PS.rr(c,392,64,416,570,14);c.fillStyle=P.dark?'#202329':'#fff';c.fill();
+    T(c,'@moneymoves',412,104,{s:15,w:700,c:P.muted});PS.wrap(c,'I beat the stock market 5 years in a row. Want my system? Course is $299.',412,146,376,{s:22,w:800,lh:1.2});
+    for(let i=0;i<5;i++){const x=420+i*74;PS.rr(c,x,330,60,150,8);c.fillStyle='#1b7339';c.fill();T(c,'✓',x+30,415,{s:30,w:800,a:'center',c:'#fff'});T(c,'Year '+(i+1),x+30,506,{s:13,a:'center',c:P.muted});}
+    if(id==='gut'){DK.frame(c,840,120,340,300);PS.wrap(c,'Five winning years in a row. What does that tell you?',862,166,300,{s:18,w:700});
+      if(S.gut)PS.wrap(c,'You said: '+{skill:'they have real skill',maybe:'it could be luck',none:'nothing at all'}[S.gut],862,300,300,{s:17,w:700,c:P.magenta});}
+    return;}
+  if(id==='build'){DK.frame(c,20,20,700,635);grid(c,44,60,652,580,S.alive,{win:S.yr>=5});T(c,'1,024 people start investing (each dot is one person)',44,48,{s:14,w:700});
+    DK.frame(c,740,20,440,635);T(c,'Each year, a coin flip:',762,62,{s:17,w:700});T(c,'heads, they beat the market',762,92,{s:15,c:P.good,w:700});T(c,'tails, they stop posting',762,118,{s:15,c:P.muted,w:700});
+    const al=S.alive?S.alive.filter(Boolean).length:N;T(c,'Years: '+S.yr,762,190,{s:22,w:700});T(c,'Perfect records: '+al,762,236,{s:28,w:800,c:S.yr>=5?'#b8860b':P.violet});
+    if(S.yr)DK.bars(c,770,300,380,260,[...Array(S.yr+1)].map((_,k)=>({v:N/2**k,top:String(Math.round(N/2**k)),label:'yr '+k,col:k===S.yr?'#e0a91b':P.violet})),{max:N,gap:8,vs:12,ls:12});
+    if(S.showWin)DK.head(c,'All '+al+' can post “5 years in a row!”',760,590,400,{s:16});return;}
+  if(id==='rule'){DK.frame(c,20,20,1160,635);T(c,'Halve it every year',44,62,{s:20,w:700});
+    for(let k=0;k<=10;k++){const x=70+k*100,v=N/2**k,h=Math.max(3,Math.log2(v+1)*36);PS.rr(c,x,520-h,64,h,6);c.fillStyle=k===5?'#e0a91b':P.violet;c.fill();T(c,String(v<1?v.toFixed(2):Math.round(v)),x+32,510-h,{s:15,w:700,a:'center'});T(c,'yr '+k,x+32,548,{s:13,a:'center',c:P.muted});}
+    T(c,'perfect records = 1,024 × (½)ʸᵉᵃʳˢ',600,600,{s:24,w:700,a:'center',math:true});T(c,'(bar heights on a log scale so year 10 still shows)',600,630,{s:13,a:'center',c:P.muted});return;}
+  if(id==='wald'){c.fillStyle=P.dark?'#16202b':'#dfe8f0';c.fillRect(0,0,1200,675);T(c,'Bombers that came back, holes marked',40,52,{s:18,w:700});
+    plane(c,330,300,280,{holes:HOLES,armor:S.armor});
+    if(S.ghosts){T(c,'Bombers that did not come back',780,52,{s:18,w:700});[[860,190],[1060,190],[960,430]].forEach(([x,y],i)=>plane(c,x,y,110,{ghost:true,hitEngines:true}));
+      PS.wrap(c,'Hit in the engines or cockpit, they never made it home to be counted.',780,580,380,{s:16,c:P.rjInk,w:700});}
+    if(S.armor)T(c,S.armor==='holes'?'red: armor where the holes are':'green: armor where there are no holes',330,640,{s:15,a:'center',w:700,c:S.armor==='holes'?P.rjInk:P.good});return;}
+  if(id==='again'){DK.frame(c,20,20,1160,635);const m=S.mix;T(c,'1,024 coin flippers + 10 skilled investors (they win 60% of years)',44,62,{s:17,w:700});
+    if(m){T(c,'Perfect 5-year records:',44,140,{s:18});DK.bars(c,80,180,500,360,[{v:m.luck,top:String(m.luck),label:'lucky coin flippers',col:P.violet},{v:m.skill,top:String(m.skill),label:'skilled investors',col:P.good}],{max:Math.max(40,m.luck),gap:60});
+      PS.wrap(c,'Expected: 1,024 × (½)⁵ = 32 lucky records, and 10 × 0.6⁵ ≈ 0.8 skilled ones.',640,200,500,{s:18,math:false});PS.wrap(c,'A perfect record could be skill. But with this many people trying, most perfect records are luck.',640,300,500,{s:18,w:700});}
+    else T(c,'Press “Run 5 years”',600,330,{s:20,a:'center',c:P.muted});return;}
+  if(id==='who'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);
+    if(!S.wp){T(c,'A list ranks the “best funds of the last 10 years.” Who is missing from it?',40,60,{s:18,w:700});DK.cards(c,WC,S.wp,t);}
+    else{DK.frame(c,20,20,840,635);T(c,'100 funds start in year 0 (a model)',44,56,{s:16,w:700});
+      FUNDS.F.forEach((f,i)=>{const x=60+(i%20)*38,y=90+Math.floor(i/20)*44,show=S.count==='all'||f.open;if(!show)return;PS.rr(c,x,y,30,32,5);c.fillStyle=!f.open?(P.dark?'#3a3d44':'#d5d6d8'):(f.cum>0?'#1b7339':P.rj);c.fill();if(!f.open)T(c,'closed',x+15,y+20,{s:8,a:'center',c:P.muted});});
+      const sh=S.count==='all'?FUNDS.shareAll:FUNDS.shareOpen;T(c,S.count==='all'?'All 100, closed funds counted as not beating:':'Only funds still open after 10 years ('+FUNDS.open+'):',44,370,{s:17,w:700});
+      T(c,DK.pct(sh)+' beat the market',44,430,{s:38,w:800,c:sh>.5?P.good:P.rjInk});
+      PS.wrap(c,'Green beat the market over 10 years, red trailed it. Funds that did badly were more likely to close, so a list of survivors looks better than the real record.',44,480,790,{s:15,c:P.muted});}
+    DK.timeline(c,'Count the ones that closed',[['✈️','1943: Wald looks at the missing planes'],['📉','1976: first index mutual fund opens'],['😬','Raised $11.3 million of a $150 million goal'],['📊','SPIVA scorecards count closed funds'],['🗑️','Worst funds: 25% gone in 5 years (top: 7%)'],['📋','2024: 65% of big U.S. stock funds trailed the S&P 500'],['🧩','Hard part: an index fund falls when the market falls']],['S&P Dow Jones Indices, SPIVA 2024;','Morningstar (Bogle, 1976); AMS (Wald)']);return;}
+  if(id==='story'){DK.frame(c,20,20,1160,635);grid(c,60,40,640,600,S.alive||[...Array(N)].map((_,i)=>i%32===0),{win:true});plane(c,960,330,220,{holes:HOLES});}
+}
+const WC=[{v:'losers',l:'Funds that closed',x:40,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<12;i++){PS.rr(c,x+40+(i%4)*45,y+40+Math.floor(i/4)*50,34,38,5);c.fillStyle=i%3?(P.dark?'#3a3d44':'#d5d6d8'):'#1b7339';c.fill();}}},
+  {v:'none',l:'Nobody',x:315,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<12;i++){PS.rr(c,x+40+(i%4)*45,y+40+Math.floor(i/4)*50,34,38,5);c.fillStyle='#1b7339';c.fill();}}},
+  {v:'new',l:'Brand-new funds',x:590,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{for(let i=0;i<12;i++){PS.rr(c,x+40+(i%4)*45,y+40+Math.floor(i/4)*50,34,38,5);c.fillStyle=i%4===3?'#6d4bd1':'#1b7339';c.fill();}}}];
+
+function ui(S,id){switch(id){
+  case 'look':return{cap:'Five winning years in a row. Is that skill?',sub:'<p>A post in your feed: someone beat the stock market five years running, and now they are selling their system.</p><p>Before you decide, start 1,024 people investing and see who is left to post.</p>',ok:true,room:'<b>In class:</b> where else do you only hear from the winners?'};
+  case 'gut':return{cap:S.gut?'Hold that thought.':'Your gut: what does a perfect five-year record tell you?',sub:S.gut?'Next, build it.':'Pick one.',ctl:PS.picks('gut',[['skill','They have real skill'],['maybe','It could be luck'],['none','Nothing at all']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> vote, then guess how many of 1,024 coin flippers would win 5 years straight.'};
+  case 'build':{const d5=S.yr>=5;return{cap:S.showWin?'32 perfect records, from coin flips alone.':'1,024 people. Each year, a coin decides.',
+    sub:PS.miss([['Play 5 years.',d5],['See who is left to post.',S.showWin]])+(S.showWin?'<p style="margin-top:8px">Nobody in this game has any skill. The other 992 people stopped posting, so all you see are the 32 winners. That is <span class="term">survivorship bias</span>: judging from only the ones left standing.</p>':''),
+    ctl:!d5?`<button class="btn primary" data-act="year" ${S.busy?'disabled':''}>Play a year</button>`:!S.showWin?'<button class="btn primary" data-act="showwin">Show who is left</button>':'<button class="btn" data-act="again5">Start over with 1,024 new people</button>',ok:S.showWin,room:'<b>In class:</b> how many people would you need to start with to get one perfect 10-year record?'};}
+  case 'rule':return{cap:S.ruleOK?'Start with enough people, and someone is always perfect.':'Find the rule: halve it every year.',
+    sub:'<p>Each year keeps about half, so after y years about 1,024 × (½)ʸ perfect records are left. That is an <span class="term">exponential</span> pattern: a constant fraction each step.</p>'+(S.ruleOK?'<p>1,024 ÷ 2⁷ = 8. And 1,024 = 2¹⁰, so ten years leaves about one perfect record: someone will always look like a genius.</p>':PS.ask('ru','How many perfect 7-year records out of 1,024?','ruIn','Check',80)),ok:S.ruleOK,room:'<b>In class:</b> a scam sends 10,240 people stock “tips,” half up and half down, and keeps writing only to the ones who got the right tip. How many see 10 right tips?'};
+  case 'wald':return{cap:S.ghosts?'Look at what is missing, not only at what is there.':'Test it: where should the armor go?',
+    sub:!S.armor?'<p>World War II. Bombers come back full of holes, and armor is heavy, so it can only go in a few places. Where would you put it?</p>':(S.ghosts?'<p>Abraham Wald, a statistician in a wartime research group in New York, saw it: the planes in the picture are the <b>survivors</b>. Holes in the wings and body were survivable. The planes hit in the engines and cockpit never came home, so armor belongs where the survivors have <b>no</b> holes. Historians debate the details of the story, but his method for estimating damage from the survivors is real.</p>':`<p>${S.armor==='holes'?'That is where the survivors were hit. But think: who is missing from this picture?':'Why there, where nothing hit?'}</p>`),
+    ctl:PS.picks('armor',[['holes','Where the holes are'],['blank','Where there are no holes']],S.armor)+(S.armor&&!S.ghosts?'<button class="btn primary" data-act="ghosts">Show the planes that did not come back</button>':''),ok:S.ghosts,room:'<b>In class:</b> a survey of happy members says a club is great. Who never got asked?'};
+  case 'again':return{cap:S.tap==='both'?'Skill is real, but a winners’ list cannot show it.':'Think again: is every winner just lucky?',
+    sub:'<p>Mix in 10 skilled investors who beat the market 60% of years. Run 5 years and see whose records are perfect.</p>'+(S.mix?'<p>What should you ask about a perfect record?</p>'+PS.picks('tap',[['skill','Nothing: a perfect record proves skill'],['both','How many people tried, and how many dropped out?'],['luck','Nothing: everyone is just lucky']],S.tap):''),
+    ctl:`<button class="btn ${S.mix?'':'primary'}" data-act="mix">${S.mix?'Run 5 years again':'Run 5 years'}</button>`,ok:S.tap==='both',room:'<b>In class:</b> a top fund ranked first for five years. What would convince you it was skill?'};
+  case 'who':return{cap:!S.wp?'Who is doing this: people who keep score honestly.':(S.seenCount.open&&S.seenCount.all?'Counting the closed funds changes the score.':'Count the funds two ways.'),
+    sub:!S.wp?'<p>Tap a picture: a list ranks the “best funds of the last 10 years.” Who is missing from it?</p>':`<p><b>${S.wp==='losers'?'Right:':'Not quite:'}</b> funds that did badly were often closed or merged, so they drop off the list.</p>`+PS.miss([['Look at only the funds still open.',S.seenCount.open],['Count the closed funds too.',S.seenCount.all]])+(S.seenCount.open&&S.seenCount.all?'<p>S&P Dow Jones Indices publishes SPIVA scorecards that count closed and merged funds instead of dropping them. In 2024, 65% of actively managed large U.S. stock funds trailed the S&P 500, and over the 15 years to 2024 there was no category where most active managers came out ahead. Among the worst-performing funds, 25% were merged or closed within five years; among the best, 7%.</p><p>In 1976 John Bogle opened the first index mutual fund for everyday investors: own the whole market instead of guessing which manager will win. Critics called it “Bogle’s folly.” It raised $11.3 million of the $150 million he hoped for. This page is a math lesson, not investment advice.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.spglobal.com/spdji/en/spiva/article/us-persistence-scorecard-year-end-2024/" target="_blank" rel="noopener">SPIVA persistence scorecard ↗</a> · <a href="https://www.ams.org/samplings/feature-column/fc-2016-06" target="_blank" rel="noopener">AMS: the legend of Abraham Wald ↗</a> · <a href="https://rjedtech.github.io/Raider-FinanceLab/" target="_blank" rel="noopener">Raider FinanceLab ↗</a></p>':''),
+    ctl:!S.wp?PS.picks('wp',WC.map(c=>[c.v,c.l]),S.wp):PS.picks('count',[['open','Only funds still open'],['all','Count closed funds too']],S.count),ok:S.seenCount.open&&S.seenCount.all,next:'Tell the story',room:'<b>In class:</b> why would a company advertise only its funds that are still open?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+
+function yearStep(S){if(S.busy||S.yr>=5)return;S.busy=true;if(!S.alive)S.alive=[...Array(N)].map(()=>true);const next=S.alive.map(a=>a&&Math.random()<.5);
+  PS.anim(500,()=>{}).then(()=>{S.alive=next;S.yr++;S.busy=false;PS.ui();});}
+function act(S,a,v){
+  if(a==='gut')S.gut=v;
+  else if(a==='year'){yearStep(S);return false;}
+  else if(a==='showwin')S.showWin=true;
+  else if(a==='again5'){S.yr=0;S.alive=null;S.showWin=false;}
+  else if(a==='armor')S.armor=v;
+  else if(a==='ghosts')S.ghosts=true;
+  else if(a==='mix'){let luck=0,skill=0;for(let i=0;i<N;i++){let ok=true;for(let y=0;y<5;y++)if(Math.random()>=.5)ok=false;if(ok)luck++;}for(let i=0;i<10;i++){let ok=true;for(let y=0;y<5;y++)if(Math.random()>=.6)ok=false;if(ok)skill++;}S.mix={luck,skill};}
+  else if(a==='tap')S.tap=v;
+  else if(a==='wp'){S.wp=v;S.seenCount.open=true;}
+  else if(a==='count'){S.count=v;S.seenCount[v]=true;}}
+function enter(S){S.busy=false;}
+function submit(S,f,num){if(f==='ru'){const n=num('ruIn');if(n===8){S.ruleOK=true;return true;}
+  PS.fb('ruIn',n===16?'That is 6 years. One more halving.':n===4?'That is 8 years. Count the halvings: 7.':n===146||n===147?'Halve it each year (multiply by ½), do not divide by 7.':'Halve 1,024 seven times: 512, 256, 128…');return false;}}
+function down(S,p,id){if(id==='who'&&!S.wp){const v=DK.hit(WC,p);if(v){S.wp=v;S.seenCount.open=true;PS.ui();}}return false;}
+function hover(S,p,id){return id==='who'&&!S.wp&&DK.hit(WC,p)?'point':'';}
+
+PS.run({id:'survivors',title:'Who is missing from the winners’ list?',short:'Survivors',minutes:14,tag:'Patterns in data · story version',partOf:DK.page(),
+  eyebrow:'Survivorship bias and exponential decay · Statistics · AP Statistics · Algebra 1 · Personal Finance',
+  pic:'A post claiming five winning years, 1,024 coin-flip investors halving each year, a WWII bomber with bullet holes, skilled and lucky investors, and 100 funds where the losers close.',
+  chapters:['Notice','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,enter,draw,ui,act,submit,down,hover,
+  help:[{ask:'Nothing to do yet. Read the post, then press Next.',another:'Five green checks: five years of beating the stock market.'},
+   {ask:'Pick what you think a perfect five-year record tells you.',another:'Think about how many people tried before this one posted.'},
+   {ask:'Press Play a year five times, then show who is left.',another:'Each dot flips a coin each year. Tails, and that dot goes gray and stops posting.'},
+   {ask:'Type how many perfect records are left after 7 years.',another:'Halve 1,024 seven times: 512, 256, 128, 64, 32, 16, 8.'},
+   {ask:'Pick where the armor goes, then show the planes that did not come back.',another:'The holes you can see are on planes that survived. Where are the holes you cannot see?'},
+   {ask:'Run 5 years, then pick what to ask about a perfect record.',another:'Compare the two bars: lucky records and skilled records.'},
+   {ask:'Tap a picture, then switch between the two ways of counting.',another:'Gray boxes are funds that closed. Leaving them out hides the losers.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the coin flippers, the halving rule, the bombers and the fund list.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{for(let i=0;i<5;i++){PS.rr(c,330+i*110,250,90,200,10);c.fillStyle='#1b7339';c.fill();}},html:S=>`When I saw five winning years in a row, I thought ${PS.sel('s_gut',['they have real skill','it could be luck','it means nothing at all'])}.`},
+    {name:'The coins',draw:(c,S)=>{grid(c,280,40,640,600,S.alive||[...Array(N)].map((_,i)=>i%32===0),{win:true});},html:S=>`Out of 1,024 coin flippers, ${PS.num('s_32')} had perfect 5-year records, because ${PS.txt('s_why','why?')}`},
+    {name:'The bombers',draw:c=>{plane(c,600,330,300,{holes:HOLES,armor:'blank'});},html:S=>`Wald put armor where the returning planes had ${PS.sel('s_armor',['the most holes','no holes'])}, because ${PS.txt('s_wald','why?')}`},
+    {name:'The scorekeepers',draw:c=>{DK.bars(c,250,120,700,380,[{v:FUNDS.shareOpen,top:DK.pct(FUNDS.shareOpen),label:'open funds only',col:P.good},{v:FUNDS.shareAll,top:DK.pct(FUNDS.shareAll),label:'closed funds counted',col:P.rj}],{max:1,gap:120});},html:S=>`An honest scorecard ${PS.txt('s_score','what does it do?')}`}],
+    last:S=>`Next time I see a winners’ list, I will ask ${PS.txt('s_ask','what?')}`,
+    prefill:S=>{const m={skill:'they have real skill',maybe:'it could be luck',none:'it means nothing at all'};if(S.gut&&!S.ST.s_gut)S.ST.s_gut=m[S.gut];},
+    right:{s_32:v=>+v===32,s_armor:v=>v==='no holes'},
+    text:(S,g)=>[`1. When I saw five winning years in a row, I thought ${g('s_gut')}.`,`2. Out of 1,024 coin flippers, ${g('s_32')} had perfect 5-year records, because ${g('s_why')}`,`3. Wald put armor where the returning planes had ${g('s_armor')}, because ${g('s_wald')}`,`4. An honest scorecard ${g('s_score')}`,`Next time I see a winners’ list, I will ask ${g('s_ask')}`]},
+  test:[
+   {q:'2,048 people flip a coin each year. About how many have heads 6 years in a row?',answer:32,tol:0,unit:'people',hint:v=>v===341||v===342?'Halve each year; do not divide by 6.':'2,048 × (½)⁶ = 2,048 ÷ 64.',step:4,stepName:'halve it every year',why:'2,048 ÷ 2⁶ = 32.'},
+   {q:'How many coin-flipping investors would you need to expect one perfect 10-year record?',answer:1024,tol:0,unit:'people',hint:'Each year keeps half. Ten halvings is dividing by 2¹⁰.',step:4,stepName:'halve it every year',why:'2¹⁰ = 1,024.'},
+   {q:'Returning bombers had many holes in the wings and almost none in the engines. Where should armor go?',choices:['The engines, because planes hit there did not come back','The wings, where the holes are','Everywhere equally','Nowhere: the holes are random'],answer:0,hint:'The picture only shows survivors.',step:5,stepName:'Wald’s bombers',why:'No holes on survivors marks where hits were deadly.'},
+   {q:'A fund company advertises that 9 of its 10 funds beat the market over 10 years. What is the best question to ask?',choices:['How many funds did it start with, and how many closed?','Are the funds’ names catchy?','Is the ad in color?','Did the market go up?'],answer:0,hint:'Who is missing from the list?',step:7,stepName:'who is doing this',why:'Closed funds drop off lists, so a survivors-only record looks better than the real one.'},
+   {q:'In 2024, 65% of actively managed large U.S. stock funds trailed the S&P 500. Out of 200 such funds, how many trailed?',answer:130,tol:0,unit:'funds',hint:'0.65 × 200.',step:7,stepName:'who is doing this',why:'0.65 × 200 = 130.'},
+   {q:'Ten skilled investors win 60% of years. About how many have a perfect 5-year record?',answer:0.8,tol:0.05,unit:'',hint:'10 × 0.6⁵.',step:6,stepName:'think again',why:'0.6⁵ ≈ 0.078, times 10 ≈ 0.8, fewer than the 32 lucky coin flippers.'}],
+  teach:`<h4>One idea, shown</h4><p>If you only look at the ones left standing, luck looks like skill. Students start 1,024 coin-flip investors and watch 32 perfect five-year records appear, find the rule 1,024 × (½)ʸ, place armor on Wald's bombers, see a few skilled investors hidden among many lucky ones, and see how scorekeepers count the funds that closed.</p>
+   <h4>Notes</h4><ul><li>The fund picture is a model: 100 funds, yearly results with a small fee drag, and funds in the worst quarter more likely to close (about 25% in five years versus 7% for the best quarter, matching SPIVA's persistence figures).</li><li>SPIVA U.S. Year-End 2024: 65% of all active large-cap U.S. equity funds underperformed the S&P 500 in 2024; over 15 years to December 2024, no category had a majority of active managers outperform. SPIVA treats merged and liquidated funds as non-outperformers.</li><li>Bogle launched First Index Investment Trust (now Vanguard 500 Index) on August 31, 1976; it raised about $11.3 million against a $150 million goal.</li><li>The Wald bomber story is told in many versions; Bill Casselman (AMS) notes the core is true but some details are legend. Wald's 1943 memo was titled "A Method of Estimating Plane Vulnerability Based on Damage of Survivors."</li><li>This page teaches math, not investing. It gives no investment advice.</li></ul>`});
+})();
+</script>
+</body>
+</html>

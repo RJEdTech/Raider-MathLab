@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is the hot hand real? · Raider MathLab</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css?v=202612011">
+<style>.story .frame{min-width:0}.story select{max-width:100%}</style>
+</head>
+<body>
+<script src="../story-help.js?v=202611211900"></script>
+<script src="../test-yourself.js?v=2026112122"></script>
+<script src="kit.js?v=202612011"></script>
+<script src="datakit.js?v=202612012"></script>
+<script>
+/* Raider MathLab · Patterns in data: when the scientists got it wrong (Dec 1, 2026). The 1985 hot-hand study counted
+   the shots right after a make. Miller and Sanjurjo (Econometrica, 2018) showed that count is tilted: on fair coins,
+   short sequences average 5/12 (3 shots) or 17/42 (4 shots), not 1/2. Corrected, the original data show streak shooting. */
+(function(){
+'use strict';
+const {clamp,lerp}=PS.u,T=PS.text,P=PS.P,{mean}=DK;
+const f1=x=>(Math.round(x*1000)/10).toFixed(1)+'%';
+function afterMake(s){const a=[];for(let i=0;i<s.length-1;i++)if(s[i])a.push(s[i+1]);return a.length?{m:a.reduce((x,y)=>x+y,0),n:a.length}:null;}
+function all(n){const out=[];for(let k=0;k<2**n;k++){const s=[...Array(n)].map((_,i)=>(k>>(n-1-i))&1);out.push(s);}return out;}
+const SEQ3=all(3),EXP3=mean(SEQ3.map(afterMake).filter(Boolean).map(q=>q.m/q.n)),EXP4=mean(all(4).map(afterMake).filter(Boolean).map(q=>q.m/q.n));
+function fresh(){return{gut:null,sets:[],ruleOK:false,sim:null,tap:null,wp:null,cmp:'half',seenCmp:{half:false,coins:false},ST:{}};}
+const S=fresh();function reset(s){Object.assign(s,fresh());}
+
+/* ---------- drawing ---------- */
+function ball(c,x,y,r,make){if(make){const g=c.createRadialGradient(x-r*.35,y-r*.35,r*.15,x,y,r);g.addColorStop(0,'#f0a35a');g.addColorStop(1,'#c4621e');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+    c.strokeStyle='#5a2a08';c.lineWidth=Math.max(1,r*.08);c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(x-r,y);c.lineTo(x+r,y);c.stroke();c.beginPath();c.moveTo(x,y-r);c.lineTo(x,y+r);c.stroke();
+    c.beginPath();c.arc(x-r*1.25,y,r*.95,-.75,.75);c.stroke();c.beginPath();c.arc(x+r*1.25,y,r*.95,Math.PI-.75,Math.PI+.75);c.stroke();}
+  else{c.lineWidth=Math.max(1.5,r*.1);c.strokeStyle=P.ghost;c.setLineDash([r*.3,r*.25]);c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();c.setLineDash([]);}}
+function seqRow(c,s,x,y,r,o){o=o||{};s.forEach((v,i)=>{ball(c,x+i*r*2.6,y,r,v);if(o.after&&i>0&&s[i-1]){PS.rr(c,x+i*r*2.6-r*1.25,y-r*1.25,r*2.5,r*2.5,r*.5);c.strokeStyle=P.blue;c.lineWidth=2.5;c.stroke();}});}
+function court(c){c.fillStyle=P.dark?'#3a2c1e':'#d9a86c';c.fillRect(0,420,1200,255);c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=4;c.beginPath();c.ellipse(900,690,330,170,0,Math.PI,2*Math.PI);c.stroke();
+  /* hoop, side view */c.fillStyle=P.dark?'#cfd3d8':'#f4f6f8';c.fillRect(1040,110,14,230);c.fillStyle='#e8ebee';c.fillRect(1000,120,16,120);c.strokeStyle='#c8102e';c.lineWidth=5;c.beginPath();c.moveTo(1000,200);c.lineTo(930,200);c.stroke();
+  c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=2;for(let i=0;i<5;i++){c.beginPath();c.moveTo(934+i*16,202);c.lineTo(942+i*12,250);c.stroke();}}
+
+const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'test',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
+function draw(c,S,id,X){const t=X.t;
+  if(id==='look'||id==='gut'){c.fillStyle=P.dark?'#1c2230':'#dfe8f2';c.fillRect(0,0,1200,675);court(c);
+    seqRow(c,[1,1,1],120,150,34);DK.head(c,'“He’s on fire! Get him the ball!”',100,240,520,{s:20});
+    for(let k=0;k<3;k++){const x=lerp(560,930,k/2),y=330-Math.sin(k/2*Math.PI)*170;ball(c,x,y,16,1);}
+    if(id==='gut'){DK.frame(c,100,470,640,180);PS.wrap(c,'After a player makes a shot, is the next shot more likely to go in?',124,512,600,{s:19,w:700});
+      if(S.gut)T(c,'You said: '+{yes:'yes, players get hot',no:'no, the hot hand is a myth',unsure:'I can’t tell yet'}[S.gut],124,610,{s:18,w:700,c:P.magenta});}
+    return;}
+  if(id==='build'){DK.frame(c,20,20,1160,635);T(c,'A shooter who makes 50% of shots, every shot (a coin flip)',44,58,{s:17,w:700});T(c,'orange = make · dashed = miss · blue box = a shot right after a make',44,84,{s:13,c:P.muted});
+    S.sets.slice(-8).forEach((s,k)=>{const y=130+k*62;seqRow(c,s,70,y,20,{after:true});const q=afterMake(s);T(c,q?`after a make: ${q.m} of ${q.n} = ${f1(q.m/q.n)}`:'no shot after a make: skip',260,y+6,{s:16,c:q?P.fg:P.muted,w:q?700:400});});
+    const vals=S.sets.map(afterMake).filter(Boolean).map(q=>q.m/q.n);
+    DK.frame(c,760,100,400,280,P.card2);T(c,'Sets shot: '+S.sets.length,786,146,{s:18,w:700});
+    if(vals.length)T(c,'Average of the percents: '+f1(mean(vals)),786,196,{s:18,w:700,c:P.blue});
+    PS.wrap(c,'The 1985 study counted the same way: look at the shot right after each make.',786,250,350,{s:15,c:P.muted});return;}
+  if(id==='rule'){DK.frame(c,20,20,1160,635);T(c,'Every 3-shot set, all equally likely',44,62,{s:19,w:700});
+    SEQ3.forEach((s,k)=>{const col=k<4?0:1,row=k%4,x=60+col*560,y=130+row*110;seqRow(c,s,x,y,22,{after:true});const q=afterMake(s);
+      T(c,q?`${q.m} of ${q.n} = ${f1(q.m/q.n)}`:'skip (no shot after a make)',x+190,y+7,{s:17,w:q?700:400,c:q?P.fg:P.muted});});
+    if(S.ruleOK){DK.head(c,'Average of the six: 5 ÷ 12 ≈ 41.7%, not 50%',300,590,600,{s:18});}return;}
+  if(id==='test'){DK.frame(c,20,20,1160,635);T(c,'4-shot sets, a fair coin, counted the 1985 way',44,62,{s:19,w:700});
+    const L=[{v:.5,top:'50.0%',label:'what you’d expect for a fair coin',col:P.ghost},{v:EXP4,top:f1(EXP4),label:'exact average (17 ÷ 42)',col:P.violet}];if(S.sim)L.push({v:S.sim,top:f1(S.sim),label:'10,000 coin shooters',col:P.blue});
+    DK.bars(c,120,120,900,420,L,{max:.6,gap:70});T(c,'Short sets pull the count below 50% even when nothing is going on.',600,620,{s:16,a:'center',c:P.muted});return;}
+  if(id==='again'){DK.frame(c,20,20,1160,635);T(c,'Why the count is tilted',44,62,{s:19,w:700});
+    seqRow(c,[1,1,0],100,190,30,{after:true});T(c,'make, make, miss: 1 of 2 = 50%',330,198,{s:19,w:700});
+    seqRow(c,[1,1,1],100,320,30,{after:true});T(c,'make, make, make: 2 of 2 = 100%',330,328,{s:19,w:700});
+    PS.wrap(c,'A streak of makes uses up shots inside a short set, so long streaks get fewer “after a make” chances and count less in the average. Misses after makes count more. The tilt is hidden inside the averaging.',100,430,1000,{s:18});return;}
+  if(id==='who'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);
+    if(!S.wp){T(c,'A real shooter makes about 50% right after a make, counted the 1985 way. Hot?',40,60,{s:18,w:700});DK.cards(c,WC,S.wp,t);}
+    else{DK.frame(c,20,20,840,635);T(c,'One shooter, counted the 1985 way: 50% after a make (a model)',44,58,{s:16,w:700});
+      const ref=S.cmp==='half'?.5:EXP4;DK.bars(c,120,110,600,330,[{v:.5,top:'50.0%',label:'this shooter, after a make',col:'#c4621e'},{v:ref,top:f1(ref),label:S.cmp==='half'?'compared with 50%':'compared with coins, same count',col:S.cmp==='half'?P.ghost:P.violet}],{max:.6,gap:100});
+      DK.head(c,S.cmp==='half'?'Verdict: no hot hand':'Verdict: hotter than chance',120,540,600,{s:20,fill:S.cmp==='half'?undefined:(P.dark?'#22402c':'#e3f4e8'),c:S.cmp==='half'?undefined:P.good});}
+    DK.timeline(c,'Check the method',[['🏀','1985: the hot hand is called a myth'],['📚','Cited more than 1,200 times'],['🪙','2015: two economists test the count on coins'],['⏳','It took years to get published'],['📄','2018: Econometrica'],['🔄','Corrected: evidence of streak shooting'],['🧩','Hard part: everyone “knew” the answer']],['Miller & Sanjurjo, Econometrica 2018;','Gilovich, Vallone & Tversky 1985; Morningstar']);return;}
+  if(id==='story'){c.fillStyle=P.dark?'#1c2230':'#dfe8f2';c.fillRect(0,0,1200,675);court(c);seqRow(c,[1,1,0],120,150,34,{after:true});}
+}
+const WC=[{v:'normal',l:'Normal: 50% is a coin',x:40,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{T(c,'50% = 50%',x+w/2,y+110,{s:28,w:800,a:'center'});}},
+  {v:'hot',l:'Hot: coins get less',x:315,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{T(c,'50% > 40.5%',x+w/2,y+110,{s:28,w:800,a:'center',c:P.good});}},
+  {v:'cold',l:'Cold',x:590,y:140,w:250,h:250,draw:(c,x,y,w,h)=>{T(c,'50% < ?',x+w/2,y+110,{s:28,w:800,a:'center',c:P.blue});}}];
+
+function ui(S,id){switch(id){
+  case 'look':return{cap:'He made three in a row. Is he “on fire”?',sub:'<p>Players, coaches and fans believe in the hot hand: after a few makes, a shooter is more likely to make the next one.</p><p>In 1985 three psychologists studied it and called the hot hand a myth. Then the story changed. Find out why.</p>',ok:true,room:'<b>In class:</b> have you ever felt “hot” in a game? What did it feel like?'};
+  case 'gut':return{cap:S.gut?'Hold that thought.':'Your gut: is the hot hand real?',sub:S.gut?'Next, shoot some sets.':'Pick one.',ctl:PS.picks('gut',[['yes','Yes, players get hot'],['no','No, the hot hand is a myth'],['unsure','I can’t tell yet']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> vote, and keep track of who changes their mind.'};
+  case 'build':{const n=S.sets.length;return{cap:n>=6?'Look at the average of the percents.':'Shoot sets of 3 with a shooter who is never hot.',
+    sub:PS.miss([['Shoot at least 6 sets of 3.',n>=6]])+'<p style="margin-top:8px">This shooter is a coin: 50% on every shot, no matter what came before. For each set, look only at the shots right after a make (blue boxes) and find the percent that went in. Then average those percents.</p>'+(n>=6?'<p>Is the average near 50%? Shoot more sets and watch where it settles.</p>':''),
+    ctl:'<button class="btn primary" data-act="shoot">Shoot 3</button> <button class="btn" data-act="shoot10">Shoot 10 sets</button>',ok:n>=6,room:'<b>In class:</b> pool everyone’s average. Is the class average above or below 50%?'};}
+  case 'rule':return{cap:S.ruleOK?'The count itself expects less than 50%.':'Find the rule: average every possible set.',
+    sub:'<p>A fair coin makes all 8 sets of 3 equally likely. Two sets have no shot after a make, so they are skipped. That leaves six percents.</p>'+(S.ruleOK?'<p>100 + 50 + 0 + 0 + 100 + 0 = 250, and 250 ÷ 6 ≈ 41.7%. A shooter with no hot hand at all, counted this way, looks cold. This is the <span class="term">streak selection bias</span> that economists Joshua Miller and Adam Sanjurjo found.</p>':PS.ask('ru','Average the six percents in the table:','ruIn','Check',80)+'<p class="muted" style="font-size:14px">Type it as a percent, like 52.3.</p>'),ok:S.ruleOK,room:'<b>In class:</b> before seeing the table, what did you expect the average to be?'};
+  case 'test':return{cap:S.sim?'Longer sets: still below 50%.':'Test it on longer sets.',
+    sub:'<p>With 4-shot sets there are 16 possible sets; the exact average of the percents is 17 ÷ 42 ≈ 40.5%. Run 10,000 coin shooters to check.</p>'+(S.sim?`<p>The simulation lands on ${f1(S.sim)}. The 1985 study used longer runs of about 100 shots and looked at streaks of up to three makes; Miller and Sanjurjo showed the tilt shrinks with longer runs but grows with longer streaks, and stays large for studies like that one.</p>`:''),
+    ctl:`<button class="btn ${S.sim?'':'primary'}" data-act="sim">${S.sim?'Run again':'Run 10,000 coin shooters'}</button>`,ok:!!S.sim,room:'<b>In class:</b> why would a method need testing on coins before testing on people?'};
+  case 'again':return{cap:S.tap==='coins'?'Test your method where you know the answer.':'Think again: what went wrong in 1985?',
+    sub:'<p>Nobody cheated, and the math looked obvious. The tilt hid inside the averaging.</p><p>What habit would have caught it?</p>'+PS.picks('tap',[['more','Use more players'],['coins','Run the method on coin flips first, where the right answer is known'],['trust','Trust the experts']],S.tap),ok:S.tap==='coins',room:'<b>In class:</b> where else could you check a method on a case where you already know the answer?'};
+  case 'who':return{cap:!S.wp?'Who is doing this: scientists who check each other’s methods.':(S.seenCmp.half&&S.seenCmp.coins?'Same shots, opposite verdict.':'Compare the shooter two ways.'),
+    sub:!S.wp?'<p>Tap a picture: a real shooter makes about 50% of shots right after a make, counted the 1985 way. Is that shooter hot?</p>':`<p><b>${S.wp==='hot'?'Right:':'Not quite:'}</b> coins counted the same way only get about 40.5% on 4-shot sets, so 50% is better than chance.</p>`+PS.miss([['Compare with 50%.',S.seenCmp.half],['Compare with what coins give using the same count.',S.seenCmp.coins]])+(S.seenCmp.half&&S.seenCmp.coins?'<p>The 1985 paper by Thomas Gilovich, Robert Vallone and Amos Tversky became famous, cited more than 1,200 times. In 2015 Miller and Sanjurjo posted their finding that its count was tilted, and it took until 2018 to appear in the journal Econometrica. Correcting for the tilt, they found the original data show evidence of streak shooting. The 1985 authors did honest work; science fixed it the way it should, by checking the method.</p><p class="deeper"><b>Go deeper:</b> <a href="https://www.morningstar.com/columns/rekenthaler-report/hot-hand-finding-revisited" target="_blank" rel="noopener">Morningstar: the hot hand finding, revisited ↗</a> · <a href="https://arxiv.org/pdf/1902.01265" target="_blank" rel="noopener">Miller & Sanjurjo’s paper (free) ↗</a></p>':''),
+    ctl:!S.wp?PS.picks('wp',WC.map(c=>[c.v,c.l]),S.wp):PS.picks('cmp',[['half','Compare with 50%'],['coins','Compare with coins']],S.cmp),ok:S.seenCmp.half&&S.seenCmp.coins,next:'Tell the story',room:'<b>In class:</b> what idea did you once believe that turned out to be wrong? How did you find out?'};
+  case 'story':return{cap:'Now tell the story of the math.',sub:'Fill the gaps below in your own words, then copy your story for Canvas.',room:'<b>In class:</b> tell it to a partner without looking at the screen.'};}}
+
+function act(S,a,v){
+  if(a==='gut')S.gut=v;
+  else if(a==='shoot')S.sets.push([0,0,0].map(()=>Math.random()<.5?1:0));
+  else if(a==='shoot10')for(let i=0;i<10;i++)S.sets.push([0,0,0].map(()=>Math.random()<.5?1:0));
+  else if(a==='sim'){let s=0,n=0;for(let i=0;i<10000;i++){const q=afterMake([0,0,0,0].map(()=>Math.random()<.5?1:0));if(q){s+=q.m/q.n;n++;}}S.sim=s/n;}
+  else if(a==='tap')S.tap=v;
+  else if(a==='wp'){S.wp=v;S.seenCmp.half=true;}
+  else if(a==='cmp'){S.cmp=v;S.seenCmp[v]=true;}}
+function submit(S,f,num){if(f==='ru'){const n=num('ruIn');if(Math.abs(n-41.7)<.15||Math.abs(n-.4167)<.0015){S.ruleOK=true;return true;}
+  PS.fb('ruIn',Math.abs(n-31.25)<.2?'That divides by 8. The two skipped sets have no percent, so divide by 6.':Math.abs(n-50)<.1?'That is what you would expect. Add the six percents in the table and divide by 6.':'Add 100 + 50 + 0 + 0 + 100 + 0, then divide by 6.');return false;}}
+function down(S,p,id){if(id==='who'&&!S.wp){const v=DK.hit(WC,p);if(v){S.wp=v;S.seenCmp.half=true;PS.ui();}}return false;}
+function hover(S,p,id){return id==='who'&&!S.wp&&DK.hit(WC,p)?'point':'';}
+
+PS.run({id:'hothand',title:'Is the hot hand real?',short:'Hot hand',minutes:13,tag:'Patterns in data · story version',partOf:DK.page(),
+  eyebrow:'Conditional probability, averaging and testing a method · AP Statistics · Statistics',
+  pic:'A shooter making three in a row, sets of coin-flip shots counted the way a famous 1985 study counted, every possible 3-shot set, a simulation of 10,000 coin shooters, and the scientists who found the flaw.',
+  chapters:['Notice','Build it','Find the rule','Test it','Think again','Who is doing this','Tell the story'],beats:BEATS,S,reset,draw,ui,act,submit,down,hover,
+  help:[{ask:'Nothing to do yet. Watch the shooter, then press Next.',another:'Three orange balls in a row: three makes.'},
+   {ask:'Pick what you think about the hot hand.',another:'There is no wrong answer here; you will test it.'},
+   {ask:'Press Shoot 3 at least six times (or Shoot 10 sets).',another:'In each set, look only at the balls in blue boxes: the shots right after a make. What percent went in?'},
+   {ask:'Average the six percents in the table and type it.',another:'100 + 50 + 0 + 0 + 100 + 0 = 250. Divide by 6.'},
+   {ask:'Run 10,000 coin shooters and compare the bars.',another:'The violet bar is the exact answer for 4-shot sets. The blue bar is the simulation.'},
+   {ask:'Read why the count tilts, then pick the habit that would have caught it.',another:'If you already know a coin is 50%, what should a good method say about a coin?'},
+   {ask:'Tap a picture, then compare the shooter both ways.',another:'Coins counted the same way get about 40.5%, not 50%.'},
+   {ask:'Fill each gap below in your own words, then copy your story for Canvas.',another:'Tell it like you would to a friend: the belief, the count, the tilt, the coins and the correction.'}],
+  story:{frames:[
+    {name:'The gut',draw:c=>{seqRow(c,[1,1,1],420,330,60);},html:S=>`Before this, I thought ${PS.sel('s_gut',['players get hot','the hot hand is a myth','I could not tell'])}.`},
+    {name:'The count',draw:c=>{seqRow(c,[1,1,0],420,330,60,{after:true});},html:S=>`The 1985 study looked at the shots right after a make. For every 3-shot set of a fair coin, those percents average ${PS.num('s_avg')}%, because ${PS.txt('s_why','why?')}`},
+    {name:'Coins first',draw:c=>{DK.bars(c,250,120,700,380,[{v:.5,top:'50%',col:'#85858d',label:'expected'},{v:EXP4,top:f1(EXP4),col:'#6d4bd1',label:'coins, 1985 count'}],{max:.6,gap:120});},html:S=>`The habit that would have caught it: ${PS.txt('s_habit','what?')}`},
+    {name:'The correction',draw:c=>{T(c,'1985 → 2018',600,360,{s:90,w:800,a:'center',fixed:true,c:'#1b5fc4'});},html:S=>`In 2018 the hot hand finding ${PS.sel('s_flip',['was confirmed','was reversed: the data showed streak shooting','was ignored'])}.`}],
+    last:S=>`What this teaches me about experts: ${PS.txt('s_lesson','what?')}`,
+    prefill:S=>{const m={yes:'players get hot',no:'the hot hand is a myth',unsure:'I could not tell'};if(S.gut&&!S.ST.s_gut)S.ST.s_gut=m[S.gut];},
+    right:{s_avg:v=>Math.abs(+v-41.7)<.15,s_flip:v=>v==='was reversed: the data showed streak shooting'},
+    text:(S,g)=>[`1. Before this, I thought ${g('s_gut')}.`,`2. The 1985 study looked at the shots right after a make. For every 3-shot set of a fair coin, those percents average ${g('s_avg')}%, because ${g('s_why')}`,`3. The habit that would have caught it: ${g('s_habit')}`,`4. In 2018 the hot hand finding ${g('s_flip')}.`,`What this teaches me about experts: ${g('s_lesson')}`]},
+  test:[
+   {q:'In the set make, make, miss, what percent of the shots right after a make went in?',answer:50,tol:0,unit:'%',hint:'Two shots come right after a make: the 2nd and the 3rd.',step:3,stepName:'shoot sets',why:'The 2nd shot is a make and the 3rd is a miss: 1 of 2 = 50%.'},
+   {q:'Why are miss, miss, make and miss, miss, miss skipped in the count?',choices:['Neither has a shot right after a make','They are unlucky','They have too many misses','The coin was unfair'],answer:0,hint:'Look for a make followed by another shot.',step:4,stepName:'every possible set',why:'A make only in the last spot, or no make at all, gives nothing to count.'},
+   {q:'For 4-shot sets of a fair coin, the exact average of the after-a-make percents is 17 ÷ 42. Write it as a percent to one decimal.',answer:40.5,tol:.05,unit:'%',hint:'Divide 17 by 42, then times 100.',step:5,stepName:'test it',why:'17 ÷ 42 ≈ 0.405 = 40.5%.'},
+   {q:'A shooter makes 50% after a make, counted the 1985 way on 4-shot sets. Compared with coins, this shooter is:',choices:['Hotter than chance','Exactly like a coin','Colder than chance','Impossible to judge'],answer:0,hint:'What do coins get with the same count?',step:7,stepName:'who is doing this',why:'Coins average about 40.5% this way, so 50% is above chance.'},
+   {q:'What is the best way to catch a tilted method?',choices:['Run it on data where you already know the right answer, like coin flips','Use more decimal places','Ask more fans','Only study famous players'],answer:0,hint:'Think about what Miller and Sanjurjo did.',step:6,stepName:'think again',why:'A method that says a fair coin is “cold” has a problem.'},
+   {q:'In 3-shot sets the six percents are 100, 50, 0, 0, 100 and 0. What is their average, to one decimal?',answer:41.7,tol:.05,unit:'%',hint:'Add them and divide by 6.',step:4,stepName:'every possible set',why:'250 ÷ 6 ≈ 41.7.'}],
+  teach:`<h4>One idea, shown</h4><p>A method can be tilted even when it looks obviously fair. Students shoot coin-flip sets counted the way Gilovich, Vallone and Tversky (1985) counted (the percent of makes right after a make), average all eight 3-shot sets to get 5/12 ≈ 41.7% instead of 50%, check 4-shot sets (17/42 ≈ 40.5%) with a simulation, and see how Miller and Sanjurjo's correction reversed a famous result.</p>
+   <h4>Notes</h4><ul><li>Exact averages computed by enumeration: 3 shots 5/12, 4 shots 17/42, 5 shots 49/120, 10 shots 4097/9198 ≈ 44.5%. The 5/12 example matches Miller and Sanjurjo's paper.</li><li>Miller and Sanjurjo, "Surprised by the Hot Hand Fallacy? A Truth in the Law of Small Numbers," Econometrica 86(6), 2018: the streak selection bias shrinks with longer sequences, grows with streak length, and remains substantial for sequence lengths used in empirical work; correcting it reverses the conclusions of the 1985 study.</li><li>The "who" shooter is a model to show the comparison; how large real hot hands are is still studied.</li></ul>`});
+})();
+</script>
+</body>
+</html>

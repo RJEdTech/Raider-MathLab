@@ -15,7 +15,7 @@
   <p class="hub-lead">Seven everyday questions. In each one you notice a pattern, build it with your own hands (seeds, tiles, cubes, chambers), find the rule behind it, test the rule on something new, and check where it breaks. Pick one.</p>
   <ol class="hub-arc"><li><b>1</b> Notice</li><li><b>2</b> Build it</li><li><b>3</b> Find the rule</li><li><b>4</b> Test it</li><li><b>5</b> Think again</li><li><b>6</b> Who is doing this</li><li><b>7</b> Tell the story</li></ol>
   <div class="cards" id="cards"></div>
-  <h3 style="margin:26px 0 4px;font-size:21px">Patterns in data: real, or just luck?</h3>
+  <h3 id="data" style="margin:26px 0 4px;font-size:21px">Patterns in data: real, or just luck?</h3>
   <p class="hub-lead" style="margin-top:0">Same arc, but the pattern is in numbers people collect, and the first question is whether it is real.</p>
   <div class="cards" id="cards2"></div>
   <details class="teach"><summary>For teachers: how these pages work</summary>
@@ -36,6 +36,7 @@ const CARDS=[
  ['kepler','How did Kepler find the planets’ rule?','Algebra 2 · Precalculus','Fit a power to real planets, build a square of years and a cube of distance.'],
  ['cicadas','Why do some cicadas come out every 17 years?','Algebra 1 · Number sense','Build a 100-year timeline, break cycles into prime blocks, predict 2245.'],
  ['nautilus','Is the nautilus shell a golden spiral?','Precalculus','Grow a shell chamber by chamber, measure a real one, and test a famous claim.']];
+function AR(c,x1,y1,x2,y2,col){const a=Math.atan2(y2-y1,x2-x1);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=14;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-40*Math.cos(a),y2-40*Math.sin(a));c.stroke();c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-50*Math.cos(a-.45),y2-50*Math.sin(a-.45));c.lineTo(x2-50*Math.cos(a+.45),y2-50*Math.sin(a+.45));c.fill();}
 function thumb(c,id){c.scale(.4,.4);c.fillStyle=P.paper;c.fillRect(0,0,1200,675);const R=PS.u.rnd(3);
   if(id==='sunflower'){const ga=137.508*Math.PI/180;PS.dot(c,600,338,300,'#f5be1a');PS.dot(c,600,338,250,'#2f1d0b');for(let k=1;k<=500;k++){const r=250/Math.sqrt(500)*Math.sqrt(k),t=k*ga;PS.dot(c,600+r*Math.cos(t),338+r*Math.sin(t),5.5,k%21%2?'#9a6b3c':'#e8a33a');}}
   if(id==='galileo'){const col=['#c8102e','#d9822b','#c9a227','#2e8b57','#1b6fc4'];for(let b=1;b<=5;b++){for(let i=0;i<b;i++)c.fillStyle=col[b-1],c.fillRect(380+(b-1)*90,100+i*90,86,86);for(let i=0;i<b-1;i++)c.fillRect(380+i*90,100+(b-1)*90,86,86);}}
@@ -46,11 +47,23 @@ function thumb(c,id){c.scale(.4,.4);c.fillStyle=P.paper;c.fillRect(0,0,1200,675)
   if(id==='linked'){c.fillStyle=P.paper;c.fillRect(0,0,1200,675);const A=[0,1,2,1,2,3,4,3,4,5,6,5,6,7,8,7,8,9,10,9,10],B=[0,0,1,2,1,2,3,4,3,4,5,6,5,6,7,8,7,8,9,10,10];
     const X=i=>100+i*50,Y=v=>560-v*44;PS.line(c,A.map((v,i)=>[X(i),Y(v)]),'#1b5fc4',10);PS.line(c,B.map((v,i)=>[X(i),Y(v)]),'#b45309',10,[26,16]);
     PS.dot(c,1030,150,64,'#e0b54a','#8a6418',6);PS.text(c,'H',1030,180,{s:84,w:700,a:'center',fixed:true,c:'#6b4a0c'});}
+  if(id==='slump'){[[200,520,'#c9a227'],[340,380,'#b45309'],[640,300,'#c9a227'],[780,420,'#b45309']].forEach(([x,h,col])=>{c.fillStyle=col;c.fillRect(x,600-h,120,h);});c.strokeStyle=P.axis;c.lineWidth=6;c.setLineDash([24,16]);c.beginPath();c.moveTo(120,340);c.lineTo(1080,340);c.stroke();c.setLineDash([]);AR(c,330,120,420,230,'#c8102e');}
+  if(id==='survivors'){for(let i=0;i<32;i++)for(let j=0;j<14;j++)PS.dot(c,90+i*32,120+j*32,10,(i*7+j*13)%37===0?'#e0a81c':P.ghost);}
+  if(id==='vitamins'){for(let i=0;i<14;i++)for(let j=0;j<5;j++)PS.dot(c,120+i*70,140+j*90,22,(i+j*3)%4?'#2e8b57':'#9a9a9a');[[860,70],[960,70],[1060,70]].forEach(([x,y])=>{c.save();c.translate(x,y);c.rotate(-.5);c.fillStyle='#e0a81c';PS.rr(c,-40,-18,80,36,18);c.fill();c.restore();});}
+  if(id==='classsize'){c.fillStyle='#1b5fc4';c.fillRect(260,330,240,270);c.fillStyle='#8a8a92';c.fillRect(620,180,240,420);AR(c,930,300,1110,300,'#2e8b57');AR(c,1110,460,930,460,'#c8102e');}
+  if(id==='hothand'){[[260,'#d9822b'],[440,'#d9822b'],[620,'#d9822b']].forEach(([x,col])=>{PS.dot(c,x,300,78,col,'#7a3d10',6);});c.strokeStyle='#1b5fc4';c.lineWidth=8;c.setLineDash([18,12]);c.beginPath();c.arc(800,300,78,0,Math.PI*2);c.stroke();c.setLineDash([]);c.fillStyle='#e9d3a8';c.fillRect(0,480,1200,195);}
+  if(id==='ourdata'){const R2=PS.u.rnd(9);for(let i=0;i<28;i++){const x=Math.random?R2():0,y=.75*x+.25*R2();PS.dot(c,140+x*900,560-y*440,16,'#7c4dcc','#fff',3);}c.strokeStyle=P.axis;c.lineWidth=6;c.beginPath();c.moveTo(110,80);c.lineTo(110,600);c.lineTo(1100,600);c.stroke();}
   if(id==='nautilus'){c.fillStyle='#dfeef5';c.fillRect(0,0,1200,675);const b=Math.log(2.95)/(2*Math.PI);c.beginPath();for(let t=0;t<=8*Math.PI;t+=.05){const r=290*Math.exp(b*(t-8*Math.PI));c.lineTo(600+r*Math.cos(-t),338+r*Math.sin(-t));}c.strokeStyle='#8a5a32';c.lineWidth=10;c.stroke();}}
 const box=document.getElementById('cards');
 box.innerHTML=CARDS.map(([id,q,cl,d])=>`<a class="card" href="${id}.html"><canvas width="480" height="270" data-t="${id}" aria-hidden="true"></canvas><div class="cb"><p class="cl">${cl}</p><h3>${q}</h3><p>${d}</p></div></a>`).join('');
 const box2=document.getElementById('cards2');
-box2.innerHTML=[['linked','Linked, or just luck?','Statistics · AP Statistics · Algebra 1','Flip coins to build two lines, read r, search 780 pairs for fake headlines, and see how medicine guards against luck.']].map(([id,q,cl,d])=>`<a class="card" href="${id}.html"><canvas width="480" height="270" data-t="${id}" aria-hidden="true"></canvas><div class="cb"><p class="cl">${cl}</p><h3>${q}</h3><p>${d}</p></div></a>`).join('');
+box2.innerHTML=[['linked','Linked, or just luck?','Statistics · AP Statistics · Algebra 1','Flip coins to build two lines, read r, search 780 pairs for fake headlines, and see how medicine guards against luck.'],
+ ['slump','Why do stars slump after a breakout season?','Statistics · AP Statistics','Regression to the mean: play seasons of part skill, part luck, find how far the best fall back, and see why speed cameras look better than they are.'],
+ ['survivors','Who is missing from the winners’ list?','Statistics · Algebra 1 · Personal Finance','Survivorship bias: 1,024 coin-flip investors, Wald’s bombers, and why fund rankings must count the funds that closed.'],
+ ['vitamins','Do vitamin pills protect your heart?','Statistics · AP Statistics · Biology','A hidden third thing: build a town where the pill does nothing, control for habits, then let a coin decide, the way real trials did.'],
+ ['classsize','Do small classes hurt scores?','Statistics · AP Statistics','Which came first? See how placement flips a link, then draw lots the way Tennessee’s Project STAR did.'],
+ ['hothand','Is the hot hand real?','Statistics · AP Statistics · Probability','Science changing its mind: count coin-flip shooters the 1985 way, find the hidden tilt, and see why the verdict flipped in 2018.'],
+ ['ourdata','Find a link in our class','Statistics · AP Statistics · Algebra 1','A tool, not a story: predict a link first, search your own class survey, then check the top links on the half you held back.']].map(([id,q,cl,d])=>`<a class="card" href="${id}.html"><canvas width="480" height="270" data-t="${id}" aria-hidden="true"></canvas><div class="cb"><p class="cl">${cl}</p><h3>${q}</h3><p>${d}</p></div></a>`).join('');
 document.querySelectorAll('#cards canvas,#cards2 canvas').forEach(cv=>{try{thumb(cv.getContext('2d'),cv.dataset.t);}catch(e){}});
 if(/github\.io$/.test(location.hostname)){const s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://rjedtech.goatcounter.com/count');document.head.appendChild(s);}
 })();
