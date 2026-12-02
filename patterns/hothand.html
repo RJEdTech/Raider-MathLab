@@ -60,7 +60,7 @@ function gauge(c,x,y,w,v,label){T(c,label,x,y,{s:17,w:800});const Y=y+46;PS.rr(c
 const BEATS=[{id:'look',ch:0},{id:'gut',ch:0},{id:'build',ch:1},{id:'rule',ch:2},{id:'test',ch:3},{id:'again',ch:4},{id:'who',ch:5},{id:'story',ch:6}];
 function draw(c,S,id,X){const t=X.t;
   if(id==='look'){casino(c,t,{cheer:true});
-    PS.card(c,330,24,540,64,{fill:'rgba(0,0,0,.55)',stroke:'#e0a91b',lw:2,r:14});T(c,'“HE’S ON A ROLL!”',600,68,{s:30,w:900,a:'center',c:'#ffd166'});
+    PS.card(c,330,24,540,64,{fill:'rgba(0,0,0,.55)',stroke:'#e0a91b',lw:2,r:14});T(c,'“ON A ROLL!”',600,68,{s:30,w:900,a:'center',c:'#ffd166'});
     [1,1,1,1].forEach((v,i)=>{const g=DK.grow(c,'lk'+i,400+i*350);c.globalAlpha=g;tile(c,420+i*120,140,84,1);c.globalAlpha=1;});
     DK.note(c,'Four wins in a row at the craps table. In the movies, the crowd goes wild for the player who is “on a roll.” But dice have no memory: the next roll wins about half the time, no matter what came before.',620,330,560,{s:16});return;}
   if(id==='gut'){DK.bg(c,P.dark?'#1b2030':'#eaf0f8',P.dark?'#12141a':'#f7f8fa');
@@ -107,7 +107,7 @@ const WC=[{v:'normal',l:'Normal: like dice',x:40,y:130,w:250,h:280,draw:(c,x,y,w
   {v:'cold',l:'Cold',x:590,y:130,w:250,h:280,draw:(c,x,y,w,h)=>{T(c,'🧊',x+w/2,y+120,{s:56,a:'center'});T(c,'50% < ?',x+w/2,y+190,{s:24,w:800,a:'center',c:P.blue});}}];
 
 function ui(S,id){switch(id){
-  case 'look':return{cap:'Four wins in a row. Is he “on a roll”?',sub:'<p>A gambler at a Las Vegas craps table wins four rolls in a row. The crowd cheers, like in the movies.</p><p><b>Notice:</b> dice cannot remember. The fifth roll is still about a coin flip. So a dice streak is pure luck.</p>',ok:true,room:'<b>In class:</b> where have you seen a winning streak in a movie, a game or real life?'};
+  case 'look':return{cap:'Four wins in a row. Is the shooter “on a roll”?',sub:'<p>A player at a Las Vegas craps table wins four rolls in a row. The crowd cheers, like in the movies.</p><p><b>Notice:</b> dice cannot remember. The fifth roll is still about a coin flip. So a dice streak is pure luck.</p>',ok:true,room:'<b>In class:</b> where have you seen a winning streak in a movie, a game or real life?'};
   case 'gut':return{cap:S.gut?'Hold that thought.':'Now a basketball player makes 3 in a row.',sub:S.gut?'<p>In 1985, three psychologists said shooters are just like dice. To check their method, try it first on dice, where we already know the right answer is 50%.</p>':'<p>Is a shooter’s streak just like the dice, or can a player really get on a streak?</p>',ctl:PS.picks('gut',[['no','Like dice: the hot hand is a myth'],['yes','Players really do get on streaks'],['unsure','I can’t tell yet']],S.gut),ok:!!S.gut,next:'Build it',room:'<b>In class:</b> vote, and keep track of who changes their mind.'};
   case 'build':{const n=S.sets.length;return{cap:n>=6?'Dice can’t be cold. So why is the average low?':'Try the 1985 count on dice.',
     sub:PS.miss([['Roll at least 6 shooters.',n>=6]])+'<p style="margin-top:8px"><b>The 1985 count:</b> for each shooter, look only at the rolls right after a win (blue boxes) and find the percent that won. Then average the shooters’ percents.</p><p>Dice have no memory, so the answer <i>should</i> be 50%.</p>',
