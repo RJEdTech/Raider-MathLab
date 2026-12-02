@@ -342,7 +342,7 @@ shortcut:[
 ],
 shotangle:[
  {k:'center',s:'The best angle to shoot at a goal is usually from in front, not the side.',fact:true,why:'The goal looks wider, so the angle you can score in is bigger.'},
- {k:'close',s:'Getting closer to the goal line always widens your shooting angle.',fact:false,why:'Off to the side, moving straight toward the goal line can shrink the angle. There is a best spot.'},
+ {k:'close',s:'Getting closer to the goal line always widens your shot angle.',fact:false,why:'Off to the side, moving straight toward the goal line can shrink the angle. There is a best spot.'},
  {k:'circle',s:'Points on a circle through both goalposts see the goal at the same angle.',fact:true,why:'Inscribed angles on the same arc are equal.'}
 ],
 sincode:[

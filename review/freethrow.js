@@ -28,7 +28,7 @@ freethrow:{
   {id:'floor',kind:'test',lvl:'honors',
    q:'A path is h(x) = −0.2(x − 6)² + 14. If nothing were in the way, where would it hit the floor (a zero of h)? Round to 0.01 ft.',
    num:{ans:14.37,tol:0.02,unit:'ft'},
-   steps:['Set h(x) = 0: −0.2(x − 6)² + 14 = 0, so (x − 6)² = 70.','x − 6 = ±√70 ≈ ±8.37.','The forward zero is x ≈ 14.37 ft. (The other, x ≈ −2.37, is behind the shooter, outside the path.)']}
+   steps:['Set h(x) = 0: −0.2(x − 6)² + 14 = 0, so (x − 6)² = 70.','x − 6 = ±√70 ≈ ±8.37.','The forward zero is x ≈ 14.37 ft. (The other, x ≈ −2.37, is behind the player, outside the path.)']}
  ]
 }
 });

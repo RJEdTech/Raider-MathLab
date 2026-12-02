@@ -360,7 +360,7 @@ skidmarks:{
  ap:'Model the total stopping distance and solve for the fastest safe speed.'},
 slump:{
  bio:'Decide how bad a cold stretch must be before it means something is really wrong.',
- honors:'See how a shooter’s percent bounces around in short stretches and settles in long ones.',
+ honors:'See how a player’s percent bounces around in short stretches and settles in long ones.',
  ap:'Use the spread of sample proportions to judge a slump.'},
 speedlog:{
  bio:'Find how far you drove when your speed kept changing.',
