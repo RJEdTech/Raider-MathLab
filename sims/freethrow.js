@@ -47,7 +47,7 @@ const SIM={
   {id:'k',label:'Arc height: top of the arc',type:'range',min:10.5,max:20,step:0.1,def:13,unit:' ft'},
   {id:'h',label:'Your aim: top of the arc, feet past the line',type:'range',min:3,max:11,step:0.1,def:5.5,unit:' ft'},
   {id:'R',label:'Release height',type:'range',min:6,max:8.5,step:0.1,def:7,unit:' ft',lvl:'honors',noGut:true,help:'Where the ball leaves your hands. Taller players and jump shots release higher.'},
-  {id:'full',label:'Show the whole path',type:'toggle',def:false,help:'Off: you see only the way up, like a shooter before the ball comes down.'},
+  {id:'full',label:'Show the whole path',type:'toggle',def:false,help:'Off: you see only the way up, like a player before the ball comes down.'},
   {id:'sv',label:'Release speed varies (1 standard deviation)',type:'range',min:0.5,max:2,step:0.1,def:1,unit:'%',lvl:'ap',noGut:true,help:'An assumption for illustration, not a measured value.'},
   {id:'sa',label:'Release angle varies (1 standard deviation)',type:'range',min:0.5,max:2,step:0.1,def:1,unit:'°',lvl:'ap',noGut:true}
  ],
@@ -91,7 +91,7 @@ const SIM={
   ctx.strokeStyle=PAL['cv-soft'];ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(PX(15)+5,PY(11));ctx.lineTo(PX(17),PY(11));ctx.lineTo(PX(17),FL);ctx.stroke();
   ctx.strokeStyle=PAL['s1'];ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(PX(XR-0.75),PY(RIM));ctx.lineTo(PX(15),PY(RIM));ctx.stroke();
   ctx.strokeStyle=PAL['cv-soft'];ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(PX(XR-0.75),PY(RIM));ctx.lineTo(PX(XR-0.5),PY(RIM-1.3));ctx.lineTo(PX(XR+0.5),PY(RIM-1.3));ctx.lineTo(PX(XR+0.75),PY(RIM));ctx.stroke();
-  /* shooter (simple figure) */
+  /* player (simple figure) */
   const R=c.R,hx=PX(-0.6);ctx.strokeStyle=PAL['cv-soft'];ctx.lineWidth=5;ctx.lineCap='round';
   const hip=R*0.45,sh2=R*0.72;ctx.beginPath();ctx.moveTo(hx-8,FL);ctx.lineTo(hx,PY(hip));ctx.lineTo(hx+8,FL);ctx.moveTo(hx,PY(hip));ctx.lineTo(hx,PY(sh2));ctx.lineTo(PX(0),PY(R));ctx.stroke();
   ctx.fillStyle=PAL['cv-soft'];ctx.beginPath();ctx.arc(hx-2,PY(sh2+0.55),9,0,7);ctx.fill();ctx.lineCap='butt';
@@ -127,13 +127,13 @@ const SIM={
   if(Math.abs(mi)<1)return `<b>Through the center.</b> The ball comes down at ${f1(e)}° and about ${f0(swNow(sim))} of 100 shots like this swish. ${e<35?'The arc is flat, so the rim looks narrow to the ball.':'A steeper arc makes the rim look wider to the ball.'}`;
   return `The ball ${missWords(mi)}. <b>${mi>0?'Move the top of the arc closer to you':'Move the top of the arc farther out'}</b>, or change its height, to center it.`;},
  gut:{better:'lower',controls:['h'],lockLabel:'Shoot: lock in my arc',
-  ask:{bio:'Drag the slider here to move the top of your arc closer or farther; the gold dot in the picture moves with it. You only see the way up, like a real shooter. Shoot when it looks right.',honors:'Drag the slider here, by feel, to set how far past the free-throw line the top of the arc (the vertex) sits, then lock in your shot. The arc height stays where it is.'},
+  ask:{bio:'Drag the slider here to move the top of your arc closer or farther; the gold dot in the picture moves with it. You only see the way up, like a real player. Shoot when it looks right.',honors:'Drag the slider here, by feel, to set how far past the free-throw line the top of the arc (the vertex) sits, then lock in your shot. The arc height stays where it is.'},
   lock(sim){const c=cur(sim),mi=missFt(sim)*12;return {v:Math.abs(mi),h:c.h,k:c.k,R:c.R,miss:mi,sw:swNow(sim),label:`top of the arc ${f1(c.k)} ft high, ${f1(c.h)} ft out. It ${missWords(mi)}`};},
   solve(sim){const c=cur(sim);sim.p.h=aimH(c.k,c.R);sim.p.full=true;sim.st.shots=null;const mi=missFt(sim)*12;return {v:Math.abs(mi),h:sim.p.h,k:c.k,R:c.R,miss:mi,sw:swNow(sim),label:`same height, top of the arc ${sim.p.h.toFixed(2)} ft out: it drops through the center`};},
   how:{bio:'The way down mirrors the way up. The ball leaves your hands below the rim, so the top of the arc must sit a bit past halfway to the rim. The math finds exactly where.',
    honors:'Keep your arc height k. The release (0, R) and the rim center (13.75, 10) must both fit h(x) = a(x − h)² + k. Setting the two values of a equal gives (13.75 − h)/h = √((k − 10)/(k − R)).',
    ap:'From R = ah² + k and 10 = a(13.75 − h)² + k: h = 13.75 / (1 + √((k − 10)/(k − R))), then a = (R − k)/h².'},
-  compare(sim,g,m){if(Math.abs(g.miss)<1)return `Your gut was right on: your shot comes down within an inch of the rim center. Shooters build this feel with thousands of shots; vertex form is the same idea written down.`;
+  compare(sim,g,m){if(Math.abs(g.miss)<1)return `Your gut was right on: your shot comes down within an inch of the rim center. Players build this feel with thousands of shots; vertex form is the same idea written down.`;
    const sv=sdV(sim)*100,sa=sdA(sim),gs=Math.round(g.sw),ms=Math.round(m.sw);
    let t=`Your shot ${missWords(g.miss)}. Same arc height, top of the arc moved ${Math.abs(m.h-g.h).toFixed(1)} ft ${m.h>g.h?'farther out':'closer'}, and it drops through the center.`;
    if(ms>gs)t+=` With your release varying a little from shot to shot (speed ±${f1(sv)}%, angle ±${f1(sa)}°), that is about <b>${ms} swishes per 100</b> against <b>${gs}</b> for your arc${atLeast('honors')?'':' (a swish drops in without touching the rim)'}.`;
@@ -150,8 +150,8 @@ const SIM={
   {lvl:'ap',instant:true,q:'A flat shot aimed at the rim center tops out just 11 ft high. In this model, why does it never swish?',choices:['It is moving too slowly','It comes in at about 24°, so the rim looks narrower than the ball','Flat shots always fall short'],correct:1,explain:'Seen along the ball’s path, the 18-inch rim looks only about 18 × sin(entry angle) inches wide. At 24° that is about 7.2 inches, less than the 9.4-inch ball. The ball needs an entry angle above about 31.5° just to fit.'}
  ],
  tour:[
-  {title:'The free throw',text:'The rim is 10 ft high, and its center is 13.75 ft from the free-throw line. The shooter releases the ball about 7 ft up, right above the line.',pause:true,setup:sim=>{BioLab.setValues(sim,{k:13,h:5.5,R:7,full:false});sim.st.shots=null;}},
-  {title:'You set the top of the arc',text:'The orange dot is the top of the arc. You only see the way up, like a shooter before the ball comes down. Where will it land?',pause:true},
+  {title:'The free throw',text:'The rim is 10 ft high, and its center is 13.75 ft from the free-throw line. The player releases the ball about 7 ft up, right above the line.',pause:true,setup:sim=>{BioLab.setValues(sim,{k:13,h:5.5,R:7,full:false});sim.st.shots=null;}},
+  {title:'You set the top of the arc',text:'The orange dot is the top of the arc. You only see the way up, like a player before the ball comes down. Where will it land?',pause:true},
   {title:'The way down mirrors the way up',text:'A parabola is symmetric about its top. This one tops out 5.5 ft past the line, so the way down is the way up flipped. It comes through rim height about 52 in short: the ball started 3 ft below the rim, so it needs more room on the way down.',pause:true,setup:sim=>BioLab.setValues(sim,{full:true})},
   {title:'Aim it',text:'Keep the same 13 ft arc height but move the top of the arc out to 8.05 ft. Now the path passes through the rim center.',pause:true,setup:sim=>{BioLab.setValues(sim,{h:8.05,full:true});sim.st.shots=null;}},
   {title:'A flat arc',text:'Now a flat shot, topping out at 11.5 ft and aimed at the center. It reaches the rim at only about 31°, so the ball barely fits through: about 1 swish per 100.',pause:true,setup:sim=>BioLab.setValues(sim,{k:11.5,h:8.72,full:true})},
@@ -170,7 +170,7 @@ const SIM={
   {t:'Zeros',d:'Where the function equals 0. Here, solving h(x) = 10 finds where the ball crosses rim height, going up and coming down.',lvl:'honors'},
   {t:'Entry angle',d:'How steeply the ball comes down at the rim. Steeper means the rim looks wider to the ball.',lvl:'ap'}
  ],
- about:'<p>Regulation numbers: the rim is 10 ft high and 18 in across, and the free-throw line is 15 ft from the face of the backboard. The rim’s center sits 15 in out from the backboard, so it is <b>13.75 ft from the free-throw line</b>. The ball is about 9.4 in across.</p><p>The model is physics-light: no air drag, no spin, and the ball is released right above the line. The path is h(x) = a(x − h)² + k through the release point (0, R). A <b>swish</b> means the ball’s center comes down within 9 − 4.7/sin(entry angle) inches of the rim center, so it clears the rim without touching it. Real shooters also make shots that touch the rim or the backboard, so their make rates are higher than the swish rates here.</p><p><b>Swishes per 100</b> assume the release speed and angle each vary by a normal error, 1% and 1° unless you change them at Deep dive. Those spreads are assumptions for illustration, not measured values.</p>'
+ about:'<p>Regulation numbers: the rim is 10 ft high and 18 in across, and the free-throw line is 15 ft from the face of the backboard. The rim’s center sits 15 in out from the backboard, so it is <b>13.75 ft from the free-throw line</b>. The ball is about 9.4 in across.</p><p>The model is physics-light: no air drag, no spin, and the ball is released right above the line. The path is h(x) = a(x − h)² + k through the release point (0, R). A <b>swish</b> means the ball’s center comes down within 9 − 4.7/sin(entry angle) inches of the rim center, so it clears the rim without touching it. Real players also make shots that touch the rim or the backboard, so their make rates are higher than the swish rates here.</p><p><b>Swishes per 100</b> assume the release speed and angle each vary by a normal error, 1% and 1° unless you change them at Deep dive. Those spreads are assumptions for illustration, not measured values.</p>'
 };
 BioLab.register(SIM);
 })();

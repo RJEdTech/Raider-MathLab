@@ -17,7 +17,7 @@ const f1=v=>fmtNum(v,1);
 function clearGut(sim){if(sim.gutS&&(sim.gutS.g||sim.gutS.m)){sim.gutS.g=null;sim.gutS.m=null;if(BioLab.gutRender)BioLab.gutRender(sim);}}
 
 const SIM={
- id:'shotangle',hash:'shotangle',apUnit:10,order:3,tab:'Best shooting angle',kind:'Simulation',
+ id:'shotangle',hash:'shotangle',apUnit:10,order:3,tab:'Best shot angle',kind:'Simulation',
  card:'Pick where you would shoot from by feel, then let the circles find the spot that shows you the most goal.',
  title:'The best angle to shoot from',
  lede:{bio:'Running down the wing, when should you shoot? Too far out and the goal looks small. Too close and the posts squeeze together. Somewhere in between is the spot where the goal looks widest.',
@@ -31,7 +31,7 @@ const SIM={
   {id:'lane',label:'Your lane: meters to the side of the goal’s center',type:'range',min:5,max:28,step:0.5,def:12,unit:' m',noGut:true,onChange:clearGut},
   {id:'y',label:'Shoot from: meters out from the goal line',type:'range',min:0.5,max:32,step:0.1,def:24,unit:' m'},
   {id:'circles',label:'Show the circles',type:'toggle',def:false,lvl:'honors',help:'Circles through both posts. Every point on one circle sees the goal at the same angle.'},
-  {id:'sd',label:'Your aim wanders (1 standard deviation)',type:'range',min:2,max:10,step:0.5,def:5,unit:'°',lvl:'ap',help:'How far a shot typically strays from where you aim. 5° is an assumption for a solid shooter, not a measured value.'}
+  {id:'sd',label:'Your aim wanders (1 standard deviation)',type:'range',min:2,max:10,step:0.5,def:5,unit:'°',lvl:'ap',help:'How far a shot typically strays from where you aim. 5° is an assumption for a solid player, not a measured value.'}
  ],
  actions:[{id:'best',label:'Move to the best spot',lvl:'honors',run(sim){BioLab.setValues(sim,{y:+best(sim.p.lane,half(sim)).toFixed(1)});}}],
  init(){return {};},step(){},
@@ -77,7 +77,7 @@ const SIM={
   ctx.fillStyle=PAL['cv-ink'];[l,r].forEach(px=>{ctx.beginPath();ctx.arc(px,Y0,5,0,7);ctx.fill();});
   if(!rug){ctx.strokeStyle=PAL['cv-ink'];ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(l,Y0);ctx.lineTo(l,Y0-12);ctx.lineTo(r,Y0-12);ctx.lineTo(r,Y0);ctx.stroke();}
   txt(ctx,rug?'Posts 5.6 m apart':'Goal 7.32 m wide',(l+r)/2,Y0-16,{s:12*k,w:700,a:'center'});
-  /* shooter and angle label */
+  /* player and angle label */
   ctx.fillStyle=PAL['rj'];ctx.beginPath();ctx.arc(sx,sy,8,0,7);ctx.fill();ctx.strokeStyle=PAL['card'];ctx.lineWidth=2;ctx.stroke();
   pill(ctx,f1(cur(sim))+'° of goal',sx+(c>16?-70:72),Math.min(430,sy+4),PAL['rj'],'#fff',13*Math.min(k,1.3));
   txt(ctx,f1(y)+' m out',sx+14,sy-12,{s:12*k,c:PAL['cv-soft']});},
@@ -107,7 +107,7 @@ const SIM={
  ],
  tour:[
   {title:'The goal and your lane',text:'You are seeing the field from above. The goal is at the top. The dashed line is your lane: you are running straight toward the goal line, 12 m to the side of the goal’s center.',focus:[[150,10,240,60],[370,34,40,416]],pause:true,setup:sim=>BioLab.setValues(sim,{lane:12,y:28,circles:false})},
-  {title:'The window',text:'The red wedge is the part of your view the goal fills. Its angle is your shooting window: the bigger it is, the more room you have for error.',focus:sim=>[PX(-4)-10,Y0-20,PX(12)-PX(-4)+40,PY(28)-Y0+40],pause:true},
+  {title:'The window',text:'The red wedge is the part of your view the goal fills. Its angle is your scoring window: the bigger it is, the more room you have for error.',focus:sim=>[PX(-4)-10,Y0-20,PX(12)-PX(-4)+40,PY(28)-Y0+40],pause:true},
   {title:'Getting closer helps, at first',text:'Watch the window as you run in from 28 m to 12 m. The posts spread apart in your view, and the angle climbs.',pause:true,setup:sim=>BioLab.setValues(sim,{y:12})},
   {title:'Too close shrinks it',text:'Now keep going to 2 m out. You are almost on the goal line, so both posts are off to one side of you and squeezed together. The window has shrunk again.',pause:true,setup:sim=>BioLab.setValues(sim,{y:2})},
   {lvl:'honors',title:'Circles of equal angle',text:'Each faint circle passes through both posts. From every point on one circle, the goal looks exactly the same size. That is the inscribed angle theorem.',pause:true,setup:sim=>BioLab.setValues(sim,{y:2,circles:true})},
