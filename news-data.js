@@ -8,6 +8,71 @@
    name agencies and programs, never parties; no em dashes. */
 window.RAIDER_NEWS = [
  {
+  "id": "who-measles-deaths-historic-low-2026",
+  "week": "2026-12-06",
+  "date": "2026-11-27",
+  "title": "WHO: measles deaths have fallen 91% since 2000, to a historic low, but vaccine gaps are growing",
+  "summary": "The World Health Organization's yearly measles report says about 72,000 people died of measles in 2025, the lowest on record, and that vaccines have saved more than 60 million lives since 2000. The same report warns that coverage has stalled and outbreaks are returning in places that had stopped them.",
+  "numbers": [
+   "An estimated 72,000 people died from measles worldwide in 2025, a 91% reduction since 2000 (<a href=\"https://paho.org/en/news/30-11-2026-historic-low-measles-deaths-immunization-gaps-threaten-progress\" target=\"_blank\" rel=\"noopener\">WHO news release, Nov 27, 2026, via PAHO</a>).",
+   "Deaths fell from about 770,000 in 2000 to 72,000 in 2025 (<a href=\"https://healthpolicy-watch.news/measles-vaccine-coverage-is-fragile-even-as-global-deaths-hit-historic-low/\" target=\"_blank\" rel=\"noopener\">Health Policy Watch, reporting the WHO report, Nov 27, 2026</a>).",
+   "Measles vaccination has saved more than 60 million lives since 2000 (<a href=\"https://paho.org/en/news/30-11-2026-historic-low-measles-deaths-immunization-gaps-threaten-progress\" target=\"_blank\" rel=\"noopener\">WHO news release, Nov 27, 2026, via PAHO</a>).",
+   "Nearly 10 million people were infected in 2025, among the lowest levels reported (<a href=\"https://paho.org/en/news/30-11-2026-historic-low-measles-deaths-immunization-gaps-threaten-progress\" target=\"_blank\" rel=\"noopener\">WHO news release, Nov 27, 2026, via PAHO</a>); estimated cases were 38 million in 2000, a 74% reduction (<a href=\"https://healthpolicy-watch.news/measles-vaccine-coverage-is-fragile-even-as-global-deaths-hit-historic-low/\" target=\"_blank\" rel=\"noopener\">Health Policy Watch, reporting the WHO report, Nov 27, 2026</a>).",
+   "In 2025, 84% of children worldwide got a first dose and 77% a second dose, largely unchanged from 2024 (<a href=\"https://paho.org/en/news/30-11-2026-historic-low-measles-deaths-immunization-gaps-threaten-progress\" target=\"_blank\" rel=\"noopener\">WHO news release, Nov 27, 2026, via PAHO</a>).",
+   "Low-income countries: 69% first dose and 57% second dose. High-income countries: 93% and 91%. More than 29 million children were unvaccinated or under-immunized in 2025 (<a href=\"https://paho.org/en/news/30-11-2026-historic-low-measles-deaths-immunization-gaps-threaten-progress\" target=\"_blank\" rel=\"noopener\">WHO news release, Nov 27, 2026, via PAHO</a>).",
+   "59 countries had large or disruptive outbreaks in 2025, and 11 outbreaks were in countries previously declared measles-free; 95 countries had achieved or kept elimination by the end of 2025 (<a href=\"https://paho.org/en/news/30-11-2026-historic-low-measles-deaths-immunization-gaps-threaten-progress\" target=\"_blank\" rel=\"noopener\">WHO news release, Nov 27, 2026, via PAHO</a>).",
+   "In the Americas, cases rose 8-fold since 2000, to 73,000 infections in 2025 (<a href=\"https://paho.org/en/news/30-11-2026-historic-low-measles-deaths-immunization-gaps-threaten-progress\" target=\"_blank\" rel=\"noopener\">WHO news release, Nov 27, 2026, via PAHO</a>); the US, Bolivia and Mexico lost their measles elimination status (<a href=\"https://healthpolicy-watch.news/measles-vaccine-coverage-is-fragile-even-as-global-deaths-hit-historic-low/\" target=\"_blank\" rel=\"noopener\">Health Policy Watch, reporting the WHO report, Nov 27, 2026</a>).",
+   "Two doses of measles vaccine are 97% effective at preventing the disease, according to WHO officials (<a href=\"https://healthpolicy-watch.news/measles-vaccine-coverage-is-fragile-even-as-global-deaths-hit-historic-low/\" target=\"_blank\" rel=\"noopener\">Health Policy Watch, reporting the WHO report, Nov 27, 2026</a>)."
+  ],
+  "concept": {
+   "title": "Reversing a percent, and why rounding matters",
+   "html": "A <b>percent change</b> compares a change with the starting value: (new &minus; old) &divide; old. To work backward from a percent, divide instead of multiply: if today's value is 91% <i>below</i> the old one, today is 9% <i>of</i> the old one, so old = today &divide; 0.09. Be careful with rounded percents. A drop reported as \"91%\" could really be anything from 90.5% to 91.5%, and when the remaining share is small (9%), that small rounding makes a big difference to the number you back out. A <b>growth factor</b> works the same way: \"8-fold\" means new = 8 &times; old, so old = new &divide; 8."
+  },
+  "hook": {
+   "prompt": "Use only the WHO figures in the numbers list.",
+   "parts": [
+    {
+     "label": "(a) 72,000 deaths is a 91% drop since 2000. Using only those two numbers, how many deaths were there in 2000?",
+     "answer": 800000,
+     "tol": 2000,
+     "unit": "deaths"
+    },
+    {
+     "label": "(b) The reported 2000 figure is 770,000. What is the exact percent drop to 72,000? Round to one decimal.",
+     "answer": 90.6,
+     "tol": 0.2,
+     "unit": "%"
+    },
+    {
+     "label": "(c) Estimated cases fell from 38 million to 10 million. Percent drop? Round to one decimal.",
+     "answer": 73.7,
+     "tol": 0.2,
+     "unit": "%"
+    },
+    {
+     "label": "(d) In the Americas, 73,000 infections in 2025 is 8 times the 2000 level. About how many infections were there in 2000?",
+     "answer": 9125,
+     "tol": 50,
+     "unit": "infections"
+    }
+   ],
+   "worked": "(a) 72,000 &divide; (1 &minus; 0.91) = 72,000 &divide; 0.09 = <b>800,000</b>. (b) (770,000 &minus; 72,000) &divide; 770,000 = <b>90.6%</b>. The two answers differ by 30,000 deaths only because 90.6% was rounded up to 91%. (c) (38 &minus; 10) &divide; 38 = <b>73.7%</b>, reported as 74%. (d) 73,000 &divide; 8 = <b>9,125</b>. Deaths fell worldwide while cases in the Americas rose: two true numbers that point in different directions."
+  },
+  "hides": "Deaths and cases are <b>model estimates</b>, and rounded ones, so back-calculations like (a) carry rounding error. The global fall in deaths reflects better nutrition and care as well as vaccines. A worldwide average hides big gaps: coverage is 93% in high-income countries but 69% in low-income ones, and the Americas went the other way on cases.",
+  "evidence": "Strong: WHO's annual global measles estimates, read through WHO's release as reposted by PAHO and a health-policy news site that covered the press conference. The full report was not opened. The news site's outbreak breakdown was worded differently from WHO's, so WHO's wording is used.",
+  "investigate": "Open the <a href=\"https://immunizationdata.who.int/\" target=\"_blank\" rel=\"noopener\">WHO immunization data portal</a>, pick a country, and compute the percent change in its measles first-dose coverage from 2015 to 2025. Then reverse it: start from 2025 and your percent, and check that you get 2015 back.",
+  "related": [
+   {
+    "href": "index.html#livessaved",
+    "label": "Lives saved"
+   },
+   {
+    "href": "index.html#onepercent",
+    "label": "1% apart: what a slightly higher rate costs"
+   }
+  ]
+ },
+ {
   "id": "fda-giredestrant-early-breast-cancer-2026",
   "week": "2026-11-29",
   "date": "2026-11-23",
