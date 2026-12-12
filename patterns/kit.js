@@ -181,6 +181,6 @@ PS.run=function(cfg){C=cfg;S=cfg.S;S.beat=0;S.reached=0;S.ST=S.ST||{};
   if(window.StoryHelp)StoryHelp.init({id:cfg.id,title:cfg.short||cfg.title,beat:()=>S.beat,go,help:cfg.help||[]});
   go(0);requestAnimationFrame(frame);
   if(window.TestYourself&&cfg.test)TestYourself.mount({lab:'MathLab',id:cfg.id,title:'Raider MathLab · '+cfg.title,el:'#ty',scrollTo:'#stage',go:i=>go(i),questions:cfg.test});
-  if(/github\.io$/.test(location.hostname)){window.goatcounter={no_onload:false};const s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://rjedtech.goatcounter.com/count');document.head.appendChild(s);}
+  if(/github\.io$/.test(location.hostname)){window.goatcounter={path:function(p){try{var u=new URL(p,location.origin);var sd=u.searchParams.has('scrlybrkr');u.searchParams.delete('scrlybrkr');u.searchParams.delete('sd');var q=u.searchParams.toString();if(sd)q=q?q+'&sd':'sd';return u.pathname.replace(/index\.html$/,'')+(q?'?'+q:'');}catch(e){return p;}}};const s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://rjedtech.goatcounter.com/count');document.head.appendChild(s);}
   window.__ps={S,go,ui,beats:C.beats,B:Object.fromEntries(C.beats.map((b,i)=>[b.id,i]))};};
 })();

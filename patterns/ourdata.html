@@ -77,8 +77,8 @@ table.pairs tr.pick{cursor:pointer}table.pairs tr.pick:hover{background:var(--ca
     <p>Pairs with the story page <a href="linked.html">Linked, or just luck?</a> It supplements your lesson; it does not replace it.</p></details>
   <p class="foot">RJ Ed Tech · Raider MathLab · &copy; 2026 Jason Beyer, RJ Ed Tech · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></p>
 </main>
-<script src="kit.js?v=202612011"></script>
-<script src="datakit.js?v=202612012"></script>
+<script src="kit.js?v=202612121"></script>
+<script src="datakit.js?v=202612121"></script>
 <script>
 (function(){
 'use strict';
@@ -140,7 +140,7 @@ $('copyBtn').onclick=()=>{if(!pred||!checked)return;const all=pairR(D.rows,pred.
   const out=$('copyOut');out.value=t;const fail=()=>{out.hidden=false;out.focus();out.select();$('copyMsg').textContent='Select the text below and copy it.';};
   try{navigator.clipboard.writeText(t).then(()=>{$('copyMsg').textContent='Copied. Paste it into Canvas and finish the last line.';},fail);}catch(_){fail();}};
 window.addEventListener('resize',draw);
-if(/github\.io$/.test(location.hostname)){const s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://rjedtech.goatcounter.com/count');document.head.appendChild(s);}
+if(/github\.io$/.test(location.hostname)){window.goatcounter=window.goatcounter||{};window.goatcounter.path=window.goatcounter.path||function(p){try{var u=new URL(p,location.origin);var sd=u.searchParams.has('scrlybrkr');u.searchParams.delete('scrlybrkr');u.searchParams.delete('sd');var q=u.searchParams.toString();if(sd)q=q?q+'&sd':'sd';return u.pathname.replace(/index\.html$/,'')+(q?'?'+q:'');}catch(e){return p;}};const s=document.createElement('script');s.async=true;s.src='//gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://rjedtech.goatcounter.com/count');document.head.appendChild(s);}
 window.__od={get D(){return D;},get results(){return results;},get checked(){return checked;}};
 })();
 </script>
