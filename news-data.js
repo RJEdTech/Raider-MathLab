@@ -8,6 +8,68 @@
    name agencies and programs, never parties; no em dashes. */
 window.RAIDER_NEWS = [
  {
+  "id": "sei-whale-triples-iucn-2026",
+  "week": "2026-12-13",
+  "date": "2026-12-03",
+  "title": "Sei whales have tripled since whaling stopped, and are no longer listed as Endangered",
+  "summary": "The IUCN Red List moved the sei whale from Endangered to Vulnerable after its population rose from about 15,000 to about 45,000 mature whales since the mid-1970s.",
+  "numbers": [
+   "The IUCN Red List moved the sei whale from Endangered to Vulnerable on Dec 3, 2026 (<a href=\"https://www.bairdmaritime.com/work-boat-world/research-environment-training/population-of-one-of-the-worlds-most-elusive-whales-triple-following-protections\" target=\"_blank\" rel=\"noopener\">Reuters via Baird Maritime, Dec 3, 2026</a>).",
+   "The population has risen to around 45,000 mature individuals from about 15,000 in the mid-1970s (<a href=\"https://www.bairdmaritime.com/work-boat-world/research-environment-training/population-of-one-of-the-worlds-most-elusive-whales-triple-following-protections\" target=\"_blank\" rel=\"noopener\">Reuters via Baird Maritime, Dec 3, 2026</a>; <a href=\"https://www.downtoearth.org.in/amp/story/wildlife-biodiversity/sei-whale-rebounds-once-extinct-in-the-wild-arabian-oryx-edges-towards-recovery-iucn\" target=\"_blank\" rel=\"noopener\">Down To Earth, Dec 3, 2026</a>).",
+   "Sei whales gained international protection in areas like the North Pacific in 1975, and whaling was banned in most areas in the late 1970s (<a href=\"https://www.bairdmaritime.com/work-boat-world/research-environment-training/population-of-one-of-the-worlds-most-elusive-whales-triple-following-protections\" target=\"_blank\" rel=\"noopener\">Reuters via Baird Maritime, Dec 3, 2026</a>).",
+   "The population may still be 50 to 70 percent below its 1956 level (<a href=\"https://www.downtoearth.org.in/amp/story/wildlife-biodiversity/sei-whale-rebounds-once-extinct-in-the-wild-arabian-oryx-edges-towards-recovery-iucn\" target=\"_blank\" rel=\"noopener\">Down To Earth, Dec 3, 2026</a>).",
+   "Remaining threats include ship collisions, entanglement in fishing gear and plastic ingestion (<a href=\"https://www.downtoearth.org.in/amp/story/wildlife-biodiversity/sei-whale-rebounds-once-extinct-in-the-wild-arabian-oryx-edges-towards-recovery-iucn\" target=\"_blank\" rel=\"noopener\">Down To Earth, Dec 3, 2026</a>).",
+   "In the same update, the Arabian oryx moved from Vulnerable to Near Threatened, with more than 1,200 mature individuals estimated in the wild (<a href=\"https://www.downtoearth.org.in/amp/story/wildlife-biodiversity/sei-whale-rebounds-once-extinct-in-the-wild-arabian-oryx-edges-towards-recovery-iucn\" target=\"_blank\" rel=\"noopener\">Down To Earth, Dec 3, 2026</a>). The Red List now lists 50,633 species as threatened with extinction (<a href=\"https://www.bairdmaritime.com/work-boat-world/research-environment-training/population-of-one-of-the-worlds-most-elusive-whales-triple-following-protections\" target=\"_blank\" rel=\"noopener\">Reuters via Baird Maritime, Dec 3, 2026</a>)."
+  ],
+  "concept": {
+   "title": "Steady growth, doubling time, and \"percent below\"",
+   "html": "If a quantity grows by the same <b>factor</b> every year, then N = N<sub>0</sub>(1 + r)<sup>t</sup>. To find the steady rate, take the t-th root of the growth factor: 1 + r = (N &divide; N<sub>0</sub>)<sup>1/t</sup>. To find the <b>doubling time</b>, solve (1 + r)<sup>t</sup> = 2 with logarithms: t = ln 2 &divide; ln(1 + r). A phrase like \"70% below\" means the new value is 30% of the old one, so you divide by 0.30 to go back. A range in the claim (50% to 70% below) gives a range in the answer."
+  },
+  "hook": {
+   "prompt": "Use the reported 15,000 (mid-1970s) and 45,000 (today). Assume 50 years.",
+   "parts": [
+    {
+     "label": "(a) What steady yearly growth rate turns 15,000 into 45,000 in 50 years? Two decimals.",
+     "answer": 2.22,
+     "tol": 0.03,
+     "unit": "% per year"
+    },
+    {
+     "label": "(b) At that rate, what is the doubling time? One decimal.",
+     "answer": 31.5,
+     "tol": 0.3,
+     "unit": "years"
+    },
+    {
+     "label": "(c) If 45,000 is 50% below the 1956 level, what was the 1956 level?",
+     "answer": 90000,
+     "tol": 500,
+     "unit": "whales"
+    },
+    {
+     "label": "(d) If 45,000 is 70% below the 1956 level, what was the 1956 level?",
+     "answer": 150000,
+     "tol": 1000,
+     "unit": "whales"
+    }
+   ],
+   "worked": "(a) 3<sup>1/50</sup> = 1.0222, so <b>2.22%</b> a year. (b) t = ln 2 &divide; ln(1.0222) = 0.6931 &divide; 0.02197 = <b>31.5 years</b>. Check: tripling took 50 years, and 50 &times; ln 2 &divide; ln 3 = 31.5. (c) 45,000 &divide; 0.50 = <b>90,000</b>. (d) 45,000 &divide; 0.30 = <b>150,000</b>. One phrase, \"50 to 70 percent below,\" hides a 60,000-whale range."
+  },
+  "hides": "The counts are <b>estimates</b> for an animal that lives far offshore in deep water and is hard to survey, so 15,000 and 45,000 are rounded and uncertain. \"Mid-1970s\" and \"today\" are approximate, so the 50-year span is an assumption. Tripling is real progress, but the population may still be 50 to 70 percent below where it was in 1956, and ship strikes, fishing gear and plastic still kill whales.",
+  "evidence": "Moderate to strong: a formal IUCN Red List reassessment, read through a Reuters wire story and an Indian science outlet; the IUCN assessment itself was not opened. Growth rates here assume steady growth, which real populations do not follow exactly.",
+  "investigate": "Search the <a href=\"https://www.iucnredlist.org\" target=\"_blank\" rel=\"noopener\">IUCN Red List</a> for a species you care about. Find two population estimates with years and compute the steady yearly rate between them.",
+  "related": [
+   {
+    "href": "index.html#yearlygrowth",
+    "label": "What yearly rate did that?"
+   },
+   {
+    "href": "index.html#lnbase",
+    "label": "Why does your calculator have an “ln” button?"
+   }
+  ]
+ },
+ {
   "id": "who-measles-deaths-historic-low-2026",
   "week": "2026-12-06",
   "date": "2026-11-27",
