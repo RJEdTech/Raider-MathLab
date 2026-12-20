@@ -8,6 +8,58 @@
    name agencies and programs, never parties; no em dashes. */
 window.RAIDER_NEWS = [
  {
+  "id": "who-year-end-big-catch-up-2026",
+  "week": "2026-12-20",
+  "date": "2026-12-16",
+  "title": "WHO year-end: 21 million children caught up on missed vaccines, and the malaria vaccine prevented about 1 in 8 child deaths",
+  "summary": "At his year-end briefing, WHO's Director-General reported that a three-year catch-up campaign reached an estimated 21 million children who had missed vaccines, and that the first malaria vaccine prevented an estimated one in eight deaths among eligible children in three African countries. He also reported attacks on health care and an Ebola outbreak.",
+  "numbers": [
+   "WHO's Big Catch-Up campaign delivered nearly 160 million vaccine doses to an estimated 21 million children in 36 countries, from 2023 to March 2026 (WHO Director-General's year-end briefing, Dec 16, 2026, <a href=\"https://www.thestar.com.my/news/world/2026/12/17/who-reports-strong-2026-health-gains-despite-persistent-crises\" target=\"_blank\" rel=\"noopener\">Xinhua via The Star, Dec 17, 2026</a>).",
+   "The RTS,S malaria vaccine prevented an estimated one in eight deaths among eligible children in Ghana, Kenya and Malawi over four years (<a href=\"https://www.thestar.com.my/news/world/2026/12/17/who-reports-strong-2026-health-gains-despite-persistent-crises\" target=\"_blank\" rel=\"noopener\">Xinhua via The Star, Dec 17, 2026</a>).",
+   "190,000 people in nine African countries have begun receiving lenacapavir, a twice-yearly HIV prevention injection (<a href=\"https://www.thestar.com.my/news/world/2026/12/17/who-reports-strong-2026-health-gains-despite-persistent-crises\" target=\"_blank\" rel=\"noopener\">Xinhua via The Star, Dec 17, 2026</a>).",
+   "Global life expectancy reached 73.3 years in 2023 and has almost fully recovered to its pre-pandemic level (<a href=\"https://www.thestar.com.my/news/world/2026/12/17/who-reports-strong-2026-health-gains-despite-persistent-crises\" target=\"_blank\" rel=\"noopener\">Xinhua via The Star, Dec 17, 2026</a>).",
+   "Eight more countries eliminated trachoma, and Chile became the first country in the Americas verified as having eliminated leprosy (<a href=\"https://www.thestar.com.my/news/world/2026/12/17/who-reports-strong-2026-health-gains-despite-persistent-crises\" target=\"_blank\" rel=\"noopener\">Xinhua via The Star, Dec 17, 2026</a>; <a href=\"https://www.paho.org/en/news/4-3-2026-chile-becomes-first-country-americas-be-verified-who-elimination-leprosy\" target=\"_blank\" rel=\"noopener\">PAHO, Mar 4, 2026</a>).",
+   "The same briefing reported 1,630 verified attacks on health care in 22 countries and territories so far in 2026 (<a href=\"https://www.thestar.com.my/news/world/2026/12/17/who-reports-strong-2026-health-gains-despite-persistent-crises\" target=\"_blank\" rel=\"noopener\">Xinhua via The Star, Dec 17, 2026</a>)."
+  ],
+  "concept": {
+   "title": "\"Prevented 1 in 8\": reversing a percent",
+   "html": "If a vaccine prevents 1 in 8 deaths that <i>would have happened</i>, the deaths we actually see are 7 in 8 of the expected number: observed = expected &times; (1 &minus; 1/8) = expected &times; 0.875. To find the expected number, <b>divide</b> by 0.875. A common mistake is to multiply the observed deaths by 1.125, which gives the wrong answer because the 1/8 was taken from the larger, expected number. The same idea works for any \"percent fewer\" claim."
+  },
+  "hook": {
+   "prompt": "Use the WHO figures in (a) and a clearly made-up region in (b) and (c).",
+   "parts": [
+    {
+     "label": "(a) About how many doses per child is 160 million doses for 21 million children? Two decimals.",
+     "answer": 7.62,
+     "tol": 0.01,
+     "unit": "doses"
+    },
+    {
+     "label": "(b) Made-up region: 7,000 deaths occurred among eligible children after the vaccine. If it prevented 1 in 8 deaths that would have happened, how many deaths would have happened without it?",
+     "answer": 8000,
+     "tol": 0,
+     "unit": "deaths"
+    },
+    {
+     "label": "(c) How many deaths did it prevent in that made-up region?",
+     "answer": 1000,
+     "tol": 0,
+     "unit": "deaths"
+    }
+   ],
+   "worked": "(a) 160 &divide; 21 = <b>7.62</b> doses per child (catch-up covers several vaccines). (b) 7,000 &divide; 0.875 = <b>8,000</b>. (c) 8,000 &minus; 7,000 = <b>1,000</b>, and 1,000 &divide; 8,000 = 1/8. Check the trap: 7,000 &times; 1.125 = 7,875, which is too small."
+  },
+  "hides": "\"Prevented one in eight deaths\" is a modeled estimate comparing areas and times with and without the vaccine, not a count of named children. Catch-up doses show children were reached, not that every child finished every series. The briefing mixes years (life expectancy is for 2023). WHO's April 24, 2026 release was headlined \"over 100 million childhood vaccinations\" for the same campaign; the larger year-end figure may reflect final counts or counting doses, and the two were not reconciled here.",
+  "evidence": "Moderate to strong: official WHO estimates, but read through one wire-service report (Xinhua) of the Director-General's briefing; WHO's own transcript and the RTS,S evaluation were not opened. Treat each figure as WHO's estimate.",
+  "investigate": "Look up the <a href=\"https://www.who.int/news/item/24-04-2026-largest-catch-up-initiative-delivers-over-100-million-childhood-vaccinations\" target=\"_blank\" rel=\"noopener\">WHO Big Catch-Up release (Apr 24, 2026)</a>. Does it count doses or vaccinations, and how does its total compare with the year-end figure?",
+  "related": [
+   {
+    "href": "index.html#livessaved",
+    "label": "Lives saved: an estimate, not a count"
+   }
+  ]
+ },
+ {
   "id": "sei-whale-triples-iucn-2026",
   "week": "2026-12-13",
   "date": "2026-12-03",
