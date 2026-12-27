@@ -8,6 +8,119 @@
    name agencies and programs, never parties; no em dashes. */
 window.RAIDER_NEWS = [
  {
+  "id": "us-life-expectancy-record-2025",
+  "week": "2026-12-27",
+  "date": "2026-12-17",
+  "title": "US life expectancy reaches a record 79.3 years, even though more people died",
+  "summary": "The CDC's final 2025 numbers show a record life expectancy and a 4.5% drop in the death rate. Yet the total number of deaths went up. Both are true, and the math shows why.",
+  "numbers": [
+   "Life expectancy at birth in the US was 79.3 years in 2025, up 0.3 year from 79.0 in 2024, a record: 81.8 for females and 76.8 for males (<a href=\"https://www.cdc.gov/nchs/products/databriefs/db581.htm\" target=\"_blank\" rel=\"noopener\">CDC NCHS Data Brief 581, Dec 17, 2026</a>).",
+   "The age-adjusted death rate fell 4.5%, from 722.1 to 689.7 deaths per 100,000 people (<a href=\"https://www.cdc.gov/nchs/products/databriefs/db581.htm\" target=\"_blank\" rel=\"noopener\">CDC NCHS Data Brief 581, Dec 17, 2026</a>).",
+   "Total deaths still rose slightly: 3,096,843 in 2025, 24,177 more than the 3,072,666 in 2024 (<a href=\"https://www.cdc.gov/nchs/products/databriefs/db581.htm\" target=\"_blank\" rel=\"noopener\">CDC NCHS Data Brief 581, Dec 17, 2026</a>).",
+   "Death rates fell for every age group 1 year and older except ages 5 to 14 (no significant change). The unintentional injury death rate fell 8.4% (53.3 to 48.8); influenza and pneumonia rose 10.7% (11.2 to 12.4) and returned to the top 10 causes (<a href=\"https://www.cdc.gov/nchs/products/databriefs/db581.htm\" target=\"_blank\" rel=\"noopener\">CDC NCHS Data Brief 581, Dec 17, 2026</a>).",
+   "Infant mortality fell 2.6%, from 552.5 to 538.0 infant deaths per 100,000 live births; 19,431 infants died, 619 fewer than in 2024 (<a href=\"https://www.cdc.gov/nchs/products/databriefs/db581.htm\" target=\"_blank\" rel=\"noopener\">CDC NCHS Data Brief 581, Dec 17, 2026</a>).",
+   "Drug overdose deaths fell from 79,384 (2024) to 69,391 (2025); the age-adjusted rate fell from 23.1 to 20.1 per 100,000. Deaths involving synthetic opioids such as fentanyl fell from 47,735 to 37,713 (<a href=\"https://www.psychiatrictimes.com/view/us-drug-overdose-death-rate-fell-13-in-2025-according-to-cdc-data\" target=\"_blank\" rel=\"noopener\">Psychiatric Times, reporting CDC NCHS Data Brief 580, Dec 21, 2026</a>).",
+   "Not every group improved: the death rate for American Indian and Alaska Native females rose 4.5% (<a href=\"https://www.cdc.gov/nchs/products/databriefs/db581.htm\" target=\"_blank\" rel=\"noopener\">CDC NCHS Data Brief 581, Dec 17, 2026</a>)."
+  ],
+  "concept": {
+   "title": "Counts versus rates: how deaths can rise while the death rate falls",
+   "html": "A <b>count</b> (3,096,843 deaths) depends on how many people there are and how old they are. A <b>rate</b> divides by the population, so places and years of different sizes can be compared. An <b>age-adjusted</b> rate goes one step further: it asks what the death rate would be if the population always had the same age mix (the US 2000 standard population). Because the US is growing and getting older, the count can rise while the age-adjusted rate falls. Percent change always uses the <b>old value</b> as the base: (new &minus; old) &divide; old."
+  },
+  "hook": {
+   "prompt": "Use the CDC numbers above. Give percent changes with a sign (negative for a drop).",
+   "parts": [
+    {
+     "label": "(a) Percent change in the age-adjusted death rate, 722.1 to 689.7. Two decimals.",
+     "answer": -4.49,
+     "tol": 0.01,
+     "unit": "%",
+     "signHint": "Right size, but the rate went down, so the change is negative."
+    },
+    {
+     "label": "(b) Percent change in total deaths, 3,072,666 to 3,096,843. Two decimals.",
+     "answer": 0.79,
+     "tol": 0.01,
+     "unit": "%",
+     "signHint": "Right size, but total deaths went up, so the change is positive."
+    },
+    {
+     "label": "(c) Percent drop in overdose deaths, 79,384 to 69,391 (give the size of the drop). One decimal.",
+     "answer": 12.6,
+     "tol": 0.1,
+     "unit": "%"
+    }
+   ],
+   "worked": "(a) (689.7 &minus; 722.1) &divide; 722.1 = &minus;32.4 &divide; 722.1 = <b>&minus;4.49%</b> (the CDC rounds to 4.5%). (b) 24,177 &divide; 3,072,666 = <b>+0.79%</b>. The count rose a little while the rate fell, because there are more people and more older people. (c) 9,993 &divide; 79,384 = <b>12.6%</b>. Headlines said 13% because they used the age-adjusted rate: (23.1 &minus; 20.1) &divide; 23.1 = 13.0%."
+  },
+  "hides": "Life expectancy here is a <b>period</b> measure: it applies 2025's death rates to an imaginary baby for its whole life. It is not a prediction for anyone born in 2025. The national average hides big gaps by group and place (one group's death rate rose). Total deaths went <i>up</i> even as the rate fell, because the population is larger and older. Overdose deaths are still about 69,000 a year, and categories overlap because one death can involve several drugs.",
+  "evidence": "Strong: final death-certificate data from the CDC's National Center for Health Statistics. The mortality data brief was read directly on the CDC site. The overdose figures come from NCHS Data Brief 580 as reported by a medical news site; that CDC page itself would not open in this run.",
+  "investigate": "In the <a href=\"https://www.cdc.gov/nchs/products/databriefs/db581.htm\" target=\"_blank\" rel=\"noopener\">CDC brief</a>, compute the percent change in the death rate for ages 25 to 34 (124.5 to 111.3) and for ages 85 and older (13,834.0 to 12,792.0). Which fell faster? Which saved more people? Why are those different questions?",
+  "related": [
+   {
+    "href": "index.html#livessaved",
+    "label": "Lives saved: an estimate, not a count"
+   }
+  ]
+ },
+{
+  "id": "galleri-multicancer-blood-test-2026",
+  "week": "2026-12-27",
+  "date": "2026-12-15",
+  "title": "FDA approves the first blood test that screens for many cancers at once, and the math of false alarms comes with it",
+  "summary": "The FDA approved Galleri, a blood test for adults 50 and older that looks for DNA signals from many cancer types. It rarely gives a false alarm, but it misses about two of every three cancers, so it adds to regular screening rather than replacing it.",
+  "numbers": [
+   "The FDA approved Galleri (GRAIL) on Dec 15, 2026 for adults 50 and older who are not already being checked for suspected cancer; the company calls it the first FDA-approved multi-cancer detection test (<a href=\"https://www.sec.gov/Archives/edgar/data/0001699031/000162828026079335/gral-20261215.htm\" target=\"_blank\" rel=\"noopener\">GRAIL SEC filing (8-K), Dec 15, 2026, company-reported</a>; <a href=\"https://www.healio.com/news/hematology-oncology/20261215/galleri-wins-landmark-fda-approval-as-first-multicancer-blood-test-for-adults-over-50\" target=\"_blank\" rel=\"noopener\">Healio, Dec 15, 2026</a>).",
+   "In the PATHFINDER 2 study of about 35,000 adults in the US and Canada, the test detected 35% of cancers and gave a negative result to 99.85% of people without cancer, a 0.15% false-positive rate (<a href=\"https://www.healio.com/news/hematology-oncology/20261215/galleri-wins-landmark-fda-approval-as-first-multicancer-blood-test-for-adults-over-50\" target=\"_blank\" rel=\"noopener\">Healio, Dec 15, 2026</a>).",
+   "Positive predictive value 77%: of people told \"cancer signal detected,\" about 77% had cancer. Negative predictive value 99.07% (company-reported from the approval data, <a href=\"https://www.sec.gov/Archives/edgar/data/0001699031/000162828026079335/gral-20261215.htm\" target=\"_blank\" rel=\"noopener\">GRAIL SEC filing (8-K), Dec 15, 2026, company-reported</a>).",
+   "Of the cancers detected, 49% were stage I or II (<a href=\"https://www.sec.gov/Archives/edgar/data/0001699031/000162828026079335/gral-20261215.htm\" target=\"_blank\" rel=\"noopener\">GRAIL SEC filing (8-K), Dec 15, 2026, company-reported</a>; <a href=\"https://www.ajmc.com/view/5-fda-firsts-to-round-out-2026\" target=\"_blank\" rel=\"noopener\">AJMC, Dec 25, 2026</a>).",
+   "In the larger UK NHS-Galleri trial (about 140,000 adults), the test missed its main goal of reducing late-stage diagnoses; an FDA advisory panel voted only 6 to 4 that the test is effective (<a href=\"https://www.healio.com/news/hematology-oncology/20261215/galleri-wins-landmark-fda-approval-as-first-multicancer-blood-test-for-adults-over-50\" target=\"_blank\" rel=\"noopener\">Healio, Dec 15, 2026</a>).",
+   "List price about $799; GRAIL must run a post-approval study of about 35,000 people (<a href=\"https://www.healio.com/news/hematology-oncology/20261215/galleri-wins-landmark-fda-approval-as-first-multicancer-blood-test-for-adults-over-50\" target=\"_blank\" rel=\"noopener\">Healio, Dec 15, 2026</a>; <a href=\"https://www.sec.gov/Archives/edgar/data/0001699031/000162828026079335/gral-20261215.htm\" target=\"_blank\" rel=\"noopener\">GRAIL SEC filing (8-K), Dec 15, 2026, company-reported</a>)."
+  ],
+  "concept": {
+   "title": "Sensitivity, false positives and positive predictive value",
+   "html": "Three numbers describe a screening test. <b>Sensitivity</b>: of people who <i>have</i> cancer, what share test positive (here about 35%)? <b>False-positive rate</b>: of people who do <i>not</i> have cancer, what share test positive anyway (0.15%)? <b>Positive predictive value (PPV)</b>: of people who test positive, what share really have cancer? PPV depends on how common the disease is. Because most people screened are healthy, even a tiny false-positive rate produces some false alarms, and a test with low sensitivity can still miss most cases. Build a table of 10,000 people and count."
+  },
+  "hook": {
+   "prompt": "Made-up but realistic group: 10,000 adults over 50, and assume 1% of them (100 people) have cancer this year. Use the study's 35% detection rate and 0.15% false-positive rate.",
+   "parts": [
+    {
+     "label": "(a) How many of the 100 people with cancer test positive?",
+     "answer": 35,
+     "tol": 0.5,
+     "unit": "people"
+    },
+    {
+     "label": "(b) How many of the 9,900 people without cancer test positive? One decimal.",
+     "answer": 14.9,
+     "tol": 0.1,
+     "unit": "people"
+    },
+    {
+     "label": "(c) What percent of all positive results are real cancers (the PPV)? One decimal.",
+     "answer": 70.2,
+     "tol": 0.2,
+     "unit": "%"
+    },
+    {
+     "label": "(d) How many cancers does the test miss?",
+     "answer": 65,
+     "tol": 0.5,
+     "unit": "people"
+    }
+   ],
+   "worked": "(a) 100 &times; 0.35 = <b>35</b>. (b) 9,900 &times; 0.0015 = <b>14.85</b>, about 14.9 (in real life 15 people). (c) 35 &divide; (35 + 14.85) = 35 &divide; 49.85 = <b>70.2%</b>, close to the reported 77% (the real group's cancer rate and mix differ from our 1%). (d) 100 &minus; 35 = <b>65</b> missed. A positive result is fairly trustworthy, but a negative result does not mean \"no cancer,\" which is why regular screenings still matter."
+  },
+  "hides": "Finding more cancers is not the same as saving lives; death-rate results are years away. The test misses about 2 of 3 cancers, so a negative result can give false comfort. The PPV, NPV and stage numbers come from the company's summary of the approval data. A false positive leads to scans and worry; insurance coverage is limited at about $800.",
+  "evidence": "Moderate: a full FDA approval based on large studies, read through a medical news site and the company's SEC filing (company-reported figures); the FDA's own release was not opened. The UK trial missed its main goal, and the advisory panel was split on effectiveness.",
+  "investigate": "Change the assumption in the hook: if only 0.5% of the group had cancer, what would the PPV be? Then try 2%. Make a small table and describe the pattern.",
+  "related": [
+   {
+    "href": "index.html#rapidtest",
+    "label": "Your rapid test says positive. Are you really sick?"
+   }
+  ]
+ },
+ {
   "id": "who-year-end-big-catch-up-2026",
   "week": "2026-12-20",
   "date": "2026-12-16",
