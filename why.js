@@ -162,7 +162,7 @@ const MAP={alg1:['expr','prop','func','linear','systems','poly','quad','exprad']
  alg2:['parent','quad2','poly2','rad2','explog','rational','trigfn'],
  precalc:['complex','inverse','poly2','tritrig','trigfn','trigfn','logmodel'],
  apprecalc:['poly2','rational','explog','inverse','trigfn','complex','vecmat'],
- stats:['onevar','normal','twovar','prob','collect','randvar','sampdist'],
+ stats:['onevar','normal','twovar','prob','collect','randvar','sampdist','infprop','infmean','infmean','chisq'],
  apstats:['onevar','twovar','collect','prob','sampdist','infprop','infmean','chisq','slope'],
  calcab:['limits','deriv','chain','ctxderiv','analytic','integral','diffeq','intapp'],
  calcbc:['limits','deriv','integral','series','taylor','analytic','intapp','parapolar','diffeq']};
