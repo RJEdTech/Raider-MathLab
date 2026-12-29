@@ -19,10 +19,10 @@ BioLab.COURSES = [
    {n:'Unit 3',t:'Parallel lines and angles',ids:['parking']},
    {n:'Triangles',t:'Congruence and similarity',ids:['truss','shadow'],note:'Honors: Units 5 and 6.'},
    {n:'Right triangles',t:'Right-triangle trigonometry',ids:['ramp','clinometer'],note:'Honors: Unit 8. Geometry: the first spring unit.'},
-   {n:'Polygons',t:'Polygons and quadrilaterals',ids:['tiling','yardarea'],note:'Honors: Unit 9.'},
+   {n:'Polygons',t:'Polygons and quadrilaterals',ids:['crowdsize','tiling'],note:'Honors: Unit 9.'},
    {n:'Circles',t:'Circles: arcs, chords and inscribed angles',ids:['gps','tires','shotangle'],note:'Honors: Unit 10.'},
    {n:'Solids',t:'Surface area and volume',ids:['packaging','sizeup'],note:'Honors: Unit 11.'},
-   {n:'Transformations',t:'Transformations and coordinate geometry',ids:['sprites','resize'],note:'Honors: transformations and Unit 13.'},
+   {n:'Transformations',t:'Transformations and coordinate geometry',ids:['sprites','cropped'],note:'Honors: transformations and Unit 13.'},
    {n:'Probability',t:'Probability (Honors Geometry)',ids:['targetdrop','lunchcount','rapidtest','makethepros'],note:'Honors Geometry probability unit: geometric probability, two-way tables and Venn diagrams, conditional probability, and multiplying probabilities.'}
   ]},
  {id:'alg2',finals:[{"t": "Algebra 2 fall final review", "units": [0, 1, 2], "note": "Covers Units 1 to 3: parent functions, quadratics and polynomials. Your teacher decides what is on the final, so check the study guide."}, {"t": "Honors Algebra 2/Trig fall final review", "units": [0, 1, 2, 3], "note": "Covers Chapters 1 to 3, through rational exponents and radicals. Your teacher decides what is on the final, so check the study guide."}, {"t": "Algebra 2 spring final review", "units": [3, 4, 5], "note": "Covers Units 4 to 6: radicals, exponentials and logarithms, and rational functions. Your teacher decides what is on the final, so check the study guide."}, {"t": "Honors Algebra 2/Trig spring final review", "units": [4, 5, 6], "note": "Covers exponential and logarithmic functions, rational functions and trigonometry. Your teacher decides what is on the final, so check the study guide."}],name:'Algebra 2',blurb:'Algebra 2 and Honors Algebra 2 / Trigonometry, in the order your class covers it.',
@@ -116,19 +116,26 @@ BioLab.COURSES = [
    {n:'Unit 5',t:'Graphs: increasing, decreasing and concavity',ids:['viewcurve','battery']},
    {n:'Unit 6',t:'Optimization',ids:['shortcut','openbox','packaging','ticketprice','aidoptimizer']},
    {n:'Unit 7',t:'Accumulation and integrals',ids:['speedlog','concession']}
+  ]},
+ {id:'calc3',finals:[{"t": "Calculus 3 final review", "units": [0, 1, 2, 3], "note": "Covers every unit that has a Raider Labs tool. Your teacher decides what is on the final, so check the study guide."}],name:'Calculus 3',blurb:'Calculus 3 (multivariable calculus), in the usual order of the course. Your teacher’s order may differ.',
+  units:[
+   {n:'Unit 1',t:'Vectors and matrices',ids:['windvectors','matrices']},
+   {n:'Unit 2',t:'Curves and motion: parametric and polar',ids:['leadpass','sprinkler','micpattern']},
+   {n:'Unit 3',t:'Partial derivatives and the gradient',ids:['gradient']},
+   {n:'Unit 4',t:'Multiple integrals',ids:['bottle','crowddensity'],note:'Start with slicing a solid in one variable, then add a second.'}
   ]}
 ];BioLab.TOPIC_ORDER = {
  1:['formulas','scaleit','debtfit'],2:['rideshare','breakeven','budget','carhouse'],3:['areamodel','summerpay','freethrow','ticketprice','dish','coaster','openbox'],
  4:['datasize','skidmarks','creditcard','startearly','mortgageterm','caffeine','decibels','passwords','logscale','billions'],5:['splitcost','sharedwork'],6:['checkout','pondday','photofilter','cipher','rotations'],
- 7:['logic'],8:['screens','parking','truss','shadow','ramp','clinometer','triangulate'],12:['tiling','yardarea','packaging','sizeup','sprites','resize'],10:['gps','tires','shotangle'],
+ 7:['logic'],8:['screens','parking','truss','shadow','ramp','clinometer','triangulate'],12:['tiling','crowdsize','packaging','sizeup','sprites','cropped'],10:['gps','tires','shotangle'],
  9:['unitcircle','daylight','noisecancel','micpattern'],11:['fontcurves','matrices','windvectors','orbits'],
  13:['busroute','babysit','testchoice','hoodies','lawnjob'],14:['survey','warmup','vapegraph','targetdrop','lunchcount','rapidtest','insurance','rsvp'],15:['slump','pollmargin','abtest','fryshort','studymethod','lootdrop','twoway','slopetest'],
- 16:['runpace','battery','camerapan','shortcut','viewcurve'],17:['speedlog','concession','cooling','bottle'],18:['leadpass','sprinkler','caffeinedaily','sincode'],
+ 16:['runpace','battery','camerapan','shortcut','viewcurve'],17:['speedlog','concession','cooling','bottle'],18:['leadpass','sprinkler','caffeinedaily','sincode'],22:['gradient','crowddensity'],
  19:['stickernet','aidoptimizer','rankcolleges','carquote','valueadded','hotspot','beatbot','schedule','fairscore','onepercent'],
  20:['kidneyswap','schoolmatch','livessaved','costofliving','livingwage','povertypremium','minutesofwork'],
  21:['zipscores','wordgap','bookshome','opportunity','makethepros','lifesim']};
-BioLab.setSections({units:{},extra:{1:'Expressions, equations and proportions',2:'Linear functions and systems',3:'Quadratics and polynomials',4:'Exponents, radicals and logarithms',5:'Rational functions',6:'Functions, inverses and transformations',7:'Logic and reasoning',8:'Distance, angles and triangles',12:'Shapes, solids and motion',10:'Circles',9:'Trigonometry and waves',13:'Describing data',14:'Collecting data and probability',15:'Statistical inference',16:'Derivatives: rates of change',17:'Integrals: accumulation',18:'Calculus BC: motion, polar and series',19:'Who’s scoring you? The math deciding your life',20:'Math that works for people',21:'Who gets a head start? Measuring opportunity',11:'Go further'},
- order:[1,2,3,4,5,6,7,8,12,10,9,13,14,15,16,17,18,19,20,21,11],further:11,unitPrefix:''});
+BioLab.setSections({units:{},extra:{1:'Expressions, equations and proportions',2:'Linear functions and systems',3:'Quadratics and polynomials',4:'Exponents, radicals and logarithms',5:'Rational functions',6:'Functions, inverses and transformations',7:'Logic and reasoning',8:'Distance, angles and triangles',12:'Shapes, solids and motion',10:'Circles',9:'Trigonometry and waves',13:'Describing data',14:'Collecting data and probability',15:'Statistical inference',16:'Derivatives: rates of change',17:'Integrals: accumulation',18:'Calculus BC: motion, polar and series',22:'Calculus 3: surfaces, gradients and double integrals',19:'Who’s scoring you? The math deciding your life',20:'Math that works for people',21:'Who gets a head start? Measuring opportunity',11:'Go further'},
+ order:[1,2,3,4,5,6,7,8,12,10,9,13,14,15,16,17,18,22,19,20,21,11],further:11,unitPrefix:''});
 (function(){const P={};Object.keys(BioLab.TOPIC_ORDER).forEach(k=>BioLab.TOPIC_ORDER[k].forEach(id=>P[id]=+k));
  BioLab.defs.forEach(d=>{if(P[d.id]!==undefined)d.apUnit=P[d.id];});
  const keep=new Set(BioLab.defs.map(d=>d.id));BioLab.defs.forEach(d=>{['prereq','next'].forEach(k=>{if(d[k])d[k]=d[k].filter(i=>keep.has(i));});});})();

@@ -562,24 +562,50 @@ summerpay:[
  {k:'early',s:'A dollar saved three years ago has earned more interest than a dollar saved last year at the same rate.',fact:true,why:'It has been multiplied by the growth factor more times.'},
  {k:'like',s:'You can add 4x² and 3x to get 7x³.',fact:false,why:'Only like terms, with the same power, can be combined.'}
 ],
-yardarea:[
- {k:'widest',s:'The area of a yard that narrows is its widest side times its depth.',fact:false,why:'That is the rectangle around it. Use the average of the two parallel sides.'},
- {k:'lean',s:'Leaning a trapezoid to one side, with the same parallel sides the same distance apart, does not change its area.',fact:true,why:'The rule uses only the two bases and the distance between them.'},
- {k:'pieces',s:'Any polygon’s area can be found by cutting it into triangles.',fact:true,why:'Add the areas of the triangles.'}
+crowdsize:[
+ {k:'count',s:'A crowd number in a post or a headline comes from someone counting heads.',fact:false,why:'Almost never. It is an estimate, and you can test it with the area of the space.'},
+ {k:'limit',s:'The area of a space puts a hard limit on how many people could have been standing in it.',fact:true,why:'People need about 2.5 square feet each even shoulder to shoulder.'},
+ {k:'widest',s:'The area of a space that narrows is its widest side times its depth.',fact:false,why:'That is the rectangle around it. Use the average of the two parallel sides.'}
 ],
 sizeup:[
  {k:'double',s:'A cup twice as tall and twice as wide holds twice as much.',fact:false,why:'It holds 2 × 2 × 2 = 8 times as much.'},
  {k:'unit',s:'The package with the lowest price is always the best deal.',fact:false,why:'Compare price per ounce. And extra you will not use is not a saving.'},
  {k:'wide',s:'Making a can wider adds more volume than making it taller by the same factor.',fact:true,why:'Width counts twice in πr²h.'}
 ],
-resize:[
- {k:'half',s:'A photo resized to half its width and half its height has half as many pixels.',fact:false,why:'It has one quarter: ½ × ½.'},
- {k:'angles',s:'Enlarging a picture keeps every angle in it the same.',fact:true,why:'A dilation changes lengths, not angles.'},
- {k:'add',s:'Adding 100 pixels to the width and 100 to the height keeps a photo’s shape.',fact:false,why:'Shape is kept by multiplying both by the same number, not adding.'}
+cropped:[
+ {k:'whole',s:'When you post a photo, the app always shows the whole thing.',fact:false,why:'If the frame is a different shape, the app fills it and cuts the overflow, or shrinks the photo and adds bars.'},
+ {k:'angles',s:'Resizing a picture with one scale factor keeps every angle in it the same.',fact:true,why:'A dilation changes lengths, not angles, so nothing looks stretched.'},
+ {k:'half',s:'A photo resized to half its width and half its height has half as many pixels.',fact:false,why:'It has one quarter: ½ × ½.'}
 ],
 micpattern:[
  {k:'all',s:'A microphone picks up sound equally from every direction.',fact:false,why:'Only omnidirectional mics do. A cardioid picks up almost nothing from behind.'},
  {k:'polar',s:'A point can be located with a direction and a distance, with no x or y.',fact:true,why:'Those are polar coordinates.'},
  {k:'neg',s:'For r = (1 + cos θ) ÷ 2, r is never negative.',fact:true,why:'cos θ is at least −1, so 1 + cos θ is at least 0.'}
+],
+abtest:[
+ {k:'any',s:'If one thumbnail’s click rate is higher, that thumbnail is better.',fact:false,why:'Two groups differ by luck even when nothing is different. The gap has to beat that luck.'},
+ {k:'n',s:'The same gap is stronger evidence when it comes from larger groups.',fact:true,why:'Larger groups vary less by luck.'},
+ {k:'p',s:'A p-value of 0.03 means there is a 3% chance the two versions are the same.',fact:false,why:'It is the chance of a gap this large if they were the same.'}
+],
+twoway:[
+ {k:'pct',s:'If two grades’ percents differ in a poll, the grades really are different.',fact:false,why:'Samples differ by luck. The test asks whether the difference is more than that.'},
+ {k:'exp',s:'Expected counts can be decimals even though real counts cannot.',fact:true,why:'They are averages of what unrelated categories would give.'},
+ {k:'why',s:'A significant chi-square test explains why the groups differ.',fact:false,why:'It says the categories are linked, not what causes the link.'},
+ {k:'one',s:'If seniors as a group use their phones differently, every senior does.',fact:false,why:'A difference between groups describes averages, not individuals.'}
+],
+slopetest:[
+ {k:'tilt',s:'If a trend line slopes upward, the two things are related.',fact:false,why:'A line through a few scattered points tilts by chance. Compare the slope with its standard error.'},
+ {k:'cause',s:'A real trend between sleep and scores proves that sleep raises scores.',fact:false,why:'Observed data can show a link. Showing cause takes an experiment.'},
+ {k:'more',s:'Adding more data makes the estimate of a slope more precise.',fact:true,why:'The standard error of the slope shrinks as the sample grows.'}
+],
+gradient:[
+ {k:'summit',s:'The steepest way up a hill always points straight at the summit.',fact:false,why:'It points across the contour lines at a right angle, which aims at the summit only in special spots.'},
+ {k:'zero',s:'At the very top of a smooth hill, the gradient is the zero vector.',fact:true,why:'Both partial derivatives are zero there.'},
+ {k:'level',s:'Walking along a contour line, your height does not change.',fact:true,why:'A contour joins points of equal height, so the directional derivative along it is zero.'}
+],
+crowddensity:[
+ {k:'avg',s:'If a crowd has 0.5 people per square meter at one corner and 4.5 at the opposite corner, it averages 2.5.',fact:false,why:'It depends on the density everywhere in between. In this model the average is 1.5.'},
+ {k:'count',s:'A double integral of a density over a region gives a total count.',fact:true,why:'It adds density × area over the whole region.'},
+ {k:'safe',s:'A venue that is half empty overall cannot have a dangerous crush anywhere in it.',fact:false,why:'Danger depends on the density at each spot, not the average.'}
 ]
 });
