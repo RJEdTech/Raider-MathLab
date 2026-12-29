@@ -1,8 +1,8 @@
 (function(){
 'use strict';
 const {clamp,txt,rr,rng,PAL,atLeast}=BioLab.h;
-/* Can 25 phones tell you about the whole school? A confidence interval for a mean (t-interval).
-   You survey n students picked at random and read the daily screen time off each phone's own weekly report.
+/* Can 25 students speak for the whole school? A confidence interval for a mean (t-interval).
+   A survey goes to n students picked at random. At home, each looks up the daily average on their phone's weekly screen-time report and enters it.
    The sample has mean x̄ and standard deviation s. Margin of error = t* × s ÷ √n, with n − 1 degrees of freedom.
    The gut sets the plus-or-minus in minutes; v = |gut − real|. The dots are a seeded sample rescaled to have exactly that mean and SD (drawn no lower than 0).
    The numbers are made up for practice; they are not a survey of any real school. */
@@ -25,16 +25,16 @@ const hm=h=>{const t=Math.round(h*60),a=Math.floor(Math.abs(t)/60),b=Math.abs(t)
 function verdict(m){return m.lo>m.claim?'above':m.hi<m.claim?'below':'unclear';}
 
 const SIM={
- id:'screentime',hash:'screentime',apUnit:7,order:1,tab:'Can 25 phones tell you about the whole school?',kind:'Simulation',prereq:['pollmargin'],next:['fryshort','studymethod'],
+ id:'screentime',hash:'screentime',apUnit:7,order:1,tab:'Can 25 students speak for the whole school?',kind:'Simulation',prereq:['pollmargin'],next:['fryshort','studymethod'],
  skills:{bio:'A confidence interval for a mean: estimate ± margin of error · Probability & Statistics (Chapter 8), AP Statistics (Unit 7)',
   honors:'Using an interval to judge a claim about a mean · Probability & Statistics (Chapter 8), AP Statistics (Unit 7)',
   ap:'Confidence level, t* and the sample size needed for a target margin · AP Statistics (Unit 7)'},
- card:'You check the daily screen time on 25 students’ phones and get an average of 5.4 hours. Guess how close that is to the average for the whole school, then work it out.',
- title:'Can 25 phones tell you about the whole school?',
- lede:{bio:'Every phone tracks how many hours a day it is used. You pick 25 students at random and write down each one’s daily screen time. Their average is 5.4 hours. Is that the average for all 1,700 students, or could the real number be quite different?',
+ card:'25 students report their daily screen time on a survey. The average is 5.4 hours. Guess how close that is to the average for the whole school, then work it out.',
+ title:'Can 25 students speak for the whole school?',
+ lede:{bio:'For a class project, you send a survey to 25 students picked at random. At home, each one looks up the daily average on their phone’s weekly screen-time report and types it in. That counts evenings and weekends, since phones are put away during the school day. The 25 answers average 5.4 hours. Is that the average for all 1,700 students, or could the real number be quite different?',
   honors:'An average from a sample comes with a plus-or-minus. Whether a claim like “students here average more than 5 hours” holds up depends on where the whole interval sits, not just its middle.',
   ap:'More confidence costs a wider interval. A tighter interval costs a bigger sample, and the price rises with the square.'},
- scale:'One random sample of students from one school. The numbers are made up for practice.',
+ scale:'One random sample of students from one school. Screen time is the whole-day average from each phone’s own report, mostly evenings and weekends. The numbers are made up for practice.',
  aspect:16/9,timeless:true,trials:false,graph:false,
  controlsTitle:'The survey',
  controls:[
@@ -58,7 +58,7 @@ const SIM={
  ],
  draw(sim,ctx,vdt,k){const ONT=!!(sim.tour&&sim.tour.on);k=Math.min(k,1.4);const W=800,H=450,s=stg(sim),sh=shown(sim),m=M(sim),big=k>1.25;
   ctx.fillStyle=PAL['cv-bg'];ctx.fillRect(0,0,W,H);
-  txt(ctx,big?`${m.n} phones, daily screen time`:`Daily screen time on ${m.n} randomly picked phones`,20,18,{s:14*k,w:700,b:'middle'});
+  txt(ctx,big?`${m.n} students, daily screen time`:`Daily screen time reported by ${m.n} randomly picked students`,20,18,{s:14*k,w:700,b:'middle'});
   const X0=50,X1=W-30,base=big?200:228,hmax=11,sx=h=>X0+(X1-X0)*clamp(h,0,hmax)/hmax;
   ctx.strokeStyle=PAL['line'];ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X0,base);ctx.lineTo(X1,base);ctx.stroke();
   for(let h=0;h<=hmax;h++){ctx.beginPath();ctx.moveTo(sx(h),base);ctx.lineTo(sx(h),base+5);ctx.stroke();if(!big||h%2===0)txt(ctx,h+(h===hmax?' h':''),sx(h),base+17*k,{s:11*k,a:'center',c:PAL['cv-soft'],b:'middle'});}
@@ -113,11 +113,11 @@ const SIM={
   {lvl:'ap',kind:'num',q:'You want a 95% margin of 0.25 hours and expect s = 2 hours. Using z* = 1.96, what sample size do you need? Round up.',answer:246,tol:0.5,unit:'',d:0,hint:'n = (z* × s ÷ E)².',explain:'(1.96 × 2 ÷ 0.25)² = 15.68² = 245.9, so 246 students.'}
  ],
  tour:[
-  {title:'Twenty-five phones',text:'You pick 25 students at random and write down the daily average from each phone’s screen-time report. Each dot is one student. They are spread out: a few under 3 hours, a few over 8.',pause:true,setup:sim=>{sim.tst=1;BioLab.setValues(sim,{n:25,sd:2,xbar:5.4,claim:5,conf:95,target:15});}},
+  {title:'Twenty-five answers',text:'You send a survey to 25 students picked at random. At home, each one looks up the daily average on their phone’s screen-time report and enters it. Each dot is one student. They are spread out: a few under 3 hours, a few over 8.',pause:true,setup:sim=>{sim.tst=1;BioLab.setValues(sim,{n:25,sd:2,xbar:5.4,claim:5,conf:95,target:15});}},
   {title:'Two numbers sum it up',text:'The average is 5.4 hours. The standard deviation, 2 hours, says how far a typical student sits from that average.',pause:true,setup:sim=>{sim.tst=2;}},
   {title:'Averages bounce less than people',text:'If you surveyed a different 25, you would get a different average, but averages vary less than individuals do. The standard error is s ÷ √n = 2 ÷ 5 = 0.4 hours.',pause:true,setup:sim=>{sim.tst=3;}},
   {title:'The margin of error',text:'For 95% confidence with 25 people, go about 2.064 standard errors each way: 2.064 × 0.4 = 0.83 hours, or about 50 minutes.',pause:true,setup:sim=>{sim.tst=4;}},
-  {title:'The interval',text:'So the school’s average is probably between about 4 h 34 min and 6 h 14 min. That is the honest answer from 25 phones: a range of an hour and forty minutes.',pause:true,setup:sim=>{sim.tst=5;}},
+  {title:'The interval',text:'So the school’s average is probably between about 4 h 34 min and 6 h 14 min. That is the honest answer from 25 students: a range of an hour and forty minutes.',pause:true,setup:sim=>{sim.tst=5;}},
   {lvl:'honors',title:'Checking a claim',text:'“Students here average more than 5 hours a day.” Your average, 5.4, is above 5. But 5 is inside the interval, so the true average could be below it. This sample cannot settle the claim.',pause:true,setup:sim=>{sim.tst=6;}},
   {lvl:'ap',title:'What a tight answer costs',text:'To pin the average down to ± 15 minutes, you would need about 246 students. Cutting the margin to a third or less takes roughly ten times the sample.',pause:true,setup:sim=>{sim.tst=7;}}
  ],
@@ -134,7 +134,7 @@ const SIM={
   {t:'t*',d:'The number of standard errors to go each way. It is a little more than 2 for 95% confidence and shrinks toward 1.96 as the sample grows.',lvl:'honors'},
   {t:'Confidence level',d:'How often intervals built this way catch the true average, over many samples.',lvl:'ap'}
  ],
- about:'<p><b>The model.</b> A one-sample t-interval for a mean: x̄ ± t* × s ÷ √n, with n − 1 degrees of freedom. The sample size needed for a target margin E uses n ≈ (z* × s ÷ E)².</p><p><b>What this model leaves out.</b></p><ul><li>The numbers are made up for practice. They are not from a survey of any real school.</li><li>The interval is only as good as the sample. Asking your friends, or only students willing to show their phone, is not a random sample, and no formula fixes that.</li><li>Screen time is skewed: a few very heavy users pull the average up. With small samples and strong skew, the t-interval is less reliable.</li><li>The interval is about the school’s average, not about any one student. Most individuals fall well outside it.</li></ul>'
+ about:'<p><b>The model.</b> A one-sample t-interval for a mean: x̄ ± t* × s ÷ √n, with n − 1 degrees of freedom. The sample size needed for a target margin E uses n ≈ (z* × s ÷ E)².</p><p><b>What this model leaves out.</b></p><ul><li>The numbers are made up for practice. They are not from a survey of any real school.</li><li>The interval is only as good as the sample. Asking your friends, or hearing only from students who chose to answer, is not a random sample, and no formula fixes that.</li><li>Screen time is skewed: a few very heavy users pull the average up. With small samples and strong skew, the t-interval is less reliable.</li><li>The interval is about the school’s average, not about any one student. Most individuals fall well outside it.</li></ul>'
 };
 BioLab.register(SIM);
 })();

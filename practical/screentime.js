@@ -1,6 +1,6 @@
 BioLab.addPractical({
 screentime:{
- hook:'You check the screen-time report on 25 randomly picked phones and get an average of 5.4 hours a day. How close is that to the real average for the whole school?',
+ hook:'25 randomly picked students report their daily screen time on a survey, and the average is 5.4 hours a day. How close is that to the real average for the whole school?',
  answer:'Closer than a guess, but not close: about 50 minutes either way. With a standard deviation of 2 hours, the standard error is 2 ÷ √25 = 0.4 hours, and a 95% interval reaches 2.064 standard errors each way. The school average is probably between about 4 h 34 min and 6 h 14 min.',
  uses:[
   '<b>Do:</b> when a headline gives one average from a survey, look for the sample size and the margin of error. <b>Why:</b> an average from 25 people can easily be most of an hour off. Without the plus-or-minus you cannot tell a real difference from noise.',
