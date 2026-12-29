@@ -556,6 +556,30 @@ fuel:[
  {k:'gone',s:'Your body clears the same amount of nicotine every hour until it is gone.',fact:false,why:'It clears about the same fraction per hour (a half-life near 2 hours), so the amount falls by halves.'},
  {k:'peak',s:'The level in your blood is highest at the moment inflow equals outflow.',fact:true,why:'Before that it rises and after that it falls.'},
  {k:'candy',s:'A candy bar right before a test keeps your blood sugar high through the whole test.',fact:false,why:'It spikes within about 30 minutes, then falls; a balanced meal gives a lower, steadier curve.'}
+],
+summerpay:[
+ {k:'order',s:'To evaluate 3x² at x = 2, you multiply 3 by 2 first and then square.',fact:false,why:'Powers come first: 2² = 4, then 3 × 4 = 12.'},
+ {k:'early',s:'A dollar saved three years ago has earned more interest than a dollar saved last year at the same rate.',fact:true,why:'It has been multiplied by the growth factor more times.'},
+ {k:'like',s:'You can add 4x² and 3x to get 7x³.',fact:false,why:'Only like terms, with the same power, can be combined.'}
+],
+yardarea:[
+ {k:'widest',s:'The area of a yard that narrows is its widest side times its depth.',fact:false,why:'That is the rectangle around it. Use the average of the two parallel sides.'},
+ {k:'lean',s:'Leaning a trapezoid to one side, with the same parallel sides the same distance apart, does not change its area.',fact:true,why:'The rule uses only the two bases and the distance between them.'},
+ {k:'pieces',s:'Any polygon’s area can be found by cutting it into triangles.',fact:true,why:'Add the areas of the triangles.'}
+],
+sizeup:[
+ {k:'double',s:'A cup twice as tall and twice as wide holds twice as much.',fact:false,why:'It holds 2 × 2 × 2 = 8 times as much.'},
+ {k:'unit',s:'The package with the lowest price is always the best deal.',fact:false,why:'Compare price per ounce. And extra you will not use is not a saving.'},
+ {k:'wide',s:'Making a can wider adds more volume than making it taller by the same factor.',fact:true,why:'Width counts twice in πr²h.'}
+],
+resize:[
+ {k:'half',s:'A photo resized to half its width and half its height has half as many pixels.',fact:false,why:'It has one quarter: ½ × ½.'},
+ {k:'angles',s:'Enlarging a picture keeps every angle in it the same.',fact:true,why:'A dilation changes lengths, not angles.'},
+ {k:'add',s:'Adding 100 pixels to the width and 100 to the height keeps a photo’s shape.',fact:false,why:'Shape is kept by multiplying both by the same number, not adding.'}
+],
+micpattern:[
+ {k:'all',s:'A microphone picks up sound equally from every direction.',fact:false,why:'Only omnidirectional mics do. A cardioid picks up almost nothing from behind.'},
+ {k:'polar',s:'A point can be located with a direction and a distance, with no x or y.',fact:true,why:'Those are polar coordinates.'},
+ {k:'neg',s:'For r = (1 + cos θ) ÷ 2, r is never negative.',fact:true,why:'cos θ is at least −1, so 1 + cos θ is at least 0.'}
 ]
 });
-

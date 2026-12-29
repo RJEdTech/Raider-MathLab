@@ -8,7 +8,7 @@ BioLab.COURSES = [
    {n:'Unit 3',t:'Functions',ids:['checkout','rideshare','formulas','debtfit','hotspot'],note:'Honors: Chapter 3.'},
    {n:'Unit 4',t:'Writing and graphing linear equations',ids:['rideshare'],note:'Honors: Chapters 3 and 4.'},
    {n:'Unit 5',t:'Systems of equations and inequalities',ids:['breakeven','budget','carhouse','schedule'],note:'Honors: Chapter 2 (inequalities) and Chapter 5 (systems).'},
-   {n:'Unit 6',t:'Polynomials',ids:['areamodel'],note:'Honors: Chapter 7.'},
+   {n:'Unit 6',t:'Polynomials',ids:['areamodel','summerpay'],note:'Honors: Chapter 7.'},
    {n:'Unit 7',t:'Graphing and solving quadratics',ids:['freethrow','ticketprice'],note:'Honors: Chapters 8 and 9.'},
    {n:'Unit 8',t:'Exponents and radicals',ids:['datasize','skidmarks','billions','yearlygrowth'],note:'Honors: Chapter 6. Some sections take this unit before quadratics.'}
   ]},
@@ -19,10 +19,10 @@ BioLab.COURSES = [
    {n:'Unit 3',t:'Parallel lines and angles',ids:['parking']},
    {n:'Triangles',t:'Congruence and similarity',ids:['truss','shadow'],note:'Honors: Units 5 and 6.'},
    {n:'Right triangles',t:'Right-triangle trigonometry',ids:['ramp','clinometer'],note:'Honors: Unit 8. Geometry: the first spring unit.'},
-   {n:'Polygons',t:'Polygons and quadrilaterals',ids:['tiling'],note:'Honors: Unit 9.'},
+   {n:'Polygons',t:'Polygons and quadrilaterals',ids:['tiling','yardarea'],note:'Honors: Unit 9.'},
    {n:'Circles',t:'Circles: arcs, chords and inscribed angles',ids:['gps','tires','shotangle'],note:'Honors: Unit 10.'},
-   {n:'Solids',t:'Surface area and volume',ids:['packaging'],note:'Honors: Unit 11.'},
-   {n:'Transformations',t:'Transformations and coordinate geometry',ids:['sprites'],note:'Honors: transformations and Unit 13.'},
+   {n:'Solids',t:'Surface area and volume',ids:['packaging','sizeup'],note:'Honors: Unit 11.'},
+   {n:'Transformations',t:'Transformations and coordinate geometry',ids:['sprites','resize'],note:'Honors: transformations and Unit 13.'},
    {n:'Probability',t:'Probability (Honors Geometry)',ids:['targetdrop','lunchcount','rapidtest','makethepros'],note:'Honors Geometry probability unit: geometric probability, two-way tables and Venn diagrams, conditional probability, and multiplying probabilities.'}
   ]},
  {id:'alg2',finals:[{"t": "Algebra 2 fall final review", "units": [0, 1, 2], "note": "Covers Units 1 to 3: parent functions, quadratics and polynomials. Your teacher decides what is on the final, so check the study guide."}, {"t": "Honors Algebra 2/Trig fall final review", "units": [0, 1, 2, 3], "note": "Covers Chapters 1 to 3, through rational exponents and radicals. Your teacher decides what is on the final, so check the study guide."}],name:'Algebra 2',blurb:'Algebra 2 and Honors Algebra 2 / Trigonometry, in the order your class covers it.',
@@ -54,7 +54,7 @@ BioLab.COURSES = [
    {n:'Unit 2A',t:'Exponential functions',ids:['yearlygrowth','creditcard','startearly','mortgageterm','caffeine','fuel','logscale','hotspot','onepercent','lifesim','lnbase']},
    {n:'Unit 2B',t:'Logarithmic functions and inverses',ids:['logslow','lnbase','decibels','passwords','logscale','mortgageterm','cipher','billions']},
    {n:'Unit 3A',t:'Trigonometric functions',ids:['unitcircle','daylight','noisecancel']},
-   {n:'Unit 3B',t:'Polar functions and rotations',ids:['rotations']},
+   {n:'Unit 3B',t:'Polar functions and rotations',ids:['micpattern','rotations']},
    {n:'Unit 4',t:'Functions involving parameters, vectors and matrices',ids:['matrices','windvectors','orbits','opportunity'],note:'Not on the AP exam.'}
   ]},
  {id:'stats',finals:[{"t": "Probability & Statistics fall final review", "units": [0, 1, 2], "note": "Covers one-variable data, the normal model and two-variable data. Your teacher decides what is on the final, so check the study guide."}],name:'Statistics',blurb:'Probability & Statistics (fall) and Inferential Statistics (spring), in the order your class covers it.',
@@ -114,10 +114,10 @@ BioLab.COURSES = [
    {n:'Unit 7',t:'Accumulation and integrals',ids:['speedlog','concession']}
   ]}
 ];BioLab.TOPIC_ORDER = {
- 1:['formulas','scaleit','debtfit'],2:['rideshare','breakeven','budget','carhouse'],3:['areamodel','freethrow','ticketprice','dish','coaster','openbox'],
+ 1:['formulas','scaleit','debtfit'],2:['rideshare','breakeven','budget','carhouse'],3:['areamodel','summerpay','freethrow','ticketprice','dish','coaster','openbox'],
  4:['datasize','skidmarks','creditcard','startearly','mortgageterm','caffeine','decibels','passwords','logscale','billions'],5:['splitcost','sharedwork'],6:['checkout','pondday','photofilter','cipher','rotations'],
- 7:['logic'],8:['screens','parking','truss','shadow','ramp','clinometer','triangulate'],12:['tiling','packaging','sprites'],10:['gps','tires','shotangle'],
- 9:['unitcircle','daylight','noisecancel'],11:['fontcurves','matrices','windvectors','orbits'],
+ 7:['logic'],8:['screens','parking','truss','shadow','ramp','clinometer','triangulate'],12:['tiling','yardarea','packaging','sizeup','sprites','resize'],10:['gps','tires','shotangle'],
+ 9:['unitcircle','daylight','noisecancel','micpattern'],11:['fontcurves','matrices','windvectors','orbits'],
  13:['busroute','babysit','testchoice','hoodies','lawnjob'],14:['survey','warmup','vapegraph','targetdrop','lunchcount','rapidtest','insurance','rsvp'],15:['slump','pollmargin','fryshort','studymethod','lootdrop'],
  16:['runpace','battery','camerapan','shortcut','viewcurve'],17:['speedlog','concession','cooling','bottle'],18:['leadpass','sprinkler','caffeinedaily','sincode'],
  19:['stickernet','aidoptimizer','rankcolleges','carquote','valueadded','hotspot','beatbot','schedule','fairscore','onepercent'],
