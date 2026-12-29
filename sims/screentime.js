@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const {clamp,txt,rr,rng,PAL,atLeast}=BioLab.h;
-/* How much is your school really on its phone? A confidence interval for a mean (t-interval).
+/* Can 25 phones tell you about the whole school? A confidence interval for a mean (t-interval).
    You survey n students picked at random and read the daily screen time off each phone's own weekly report.
    The sample has mean x̄ and standard deviation s. Margin of error = t* × s ÷ √n, with n − 1 degrees of freedom.
    The gut sets the plus-or-minus in minutes; v = |gut − real|. The dots are a seeded sample rescaled to have exactly that mean and SD (drawn no lower than 0).
@@ -25,13 +25,13 @@ const hm=h=>{const t=Math.round(h*60),a=Math.floor(Math.abs(t)/60),b=Math.abs(t)
 function verdict(m){return m.lo>m.claim?'above':m.hi<m.claim?'below':'unclear';}
 
 const SIM={
- id:'screentime',hash:'screentime',apUnit:7,order:1,tab:'How much is your school really on its phone?',kind:'Simulation',prereq:['pollmargin'],next:['fryshort','studymethod'],
+ id:'screentime',hash:'screentime',apUnit:7,order:1,tab:'Can 25 phones tell you about the whole school?',kind:'Simulation',prereq:['pollmargin'],next:['fryshort','studymethod'],
  skills:{bio:'A confidence interval for a mean: estimate ± margin of error · Probability & Statistics (Chapter 8), AP Statistics (Unit 7)',
   honors:'Using an interval to judge a claim about a mean · Probability & Statistics (Chapter 8), AP Statistics (Unit 7)',
   ap:'Confidence level, t* and the sample size needed for a target margin · AP Statistics (Unit 7)'},
- card:'You check the screen-time report on 25 phones. Guess how closely that pins down the average for the whole school, then build the interval.',
- title:'How much is your school really on its phone?',
- lede:{bio:'Every phone keeps a weekly screen-time report. You pick 25 students at random and write down each daily average. Now you have one number for 25 people. How much can it tell you about 1,700?',
+ card:'You check the daily screen time on 25 students’ phones and get an average of 5.4 hours. Guess how close that is to the average for the whole school, then work it out.',
+ title:'Can 25 phones tell you about the whole school?',
+ lede:{bio:'Every phone tracks how many hours a day it is used. You pick 25 students at random and write down each one’s daily screen time. Their average is 5.4 hours. Is that the average for all 1,700 students, or could the real number be quite different?',
   honors:'An average from a sample comes with a plus-or-minus. Whether a claim like “students here average more than 5 hours” holds up depends on where the whole interval sits, not just its middle.',
   ap:'More confidence costs a wider interval. A tighter interval costs a bigger sample, and the price rises with the square.'},
  scale:'One random sample of students from one school. The numbers are made up for practice.',
