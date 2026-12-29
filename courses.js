@@ -67,7 +67,7 @@ BioLab.COURSES = [
    {n:'Chapter 4',t:'Collecting data: sampling and experiments',ids:['survey','warmup','vapegraph'],note:'Inferential Statistics (spring).'},
    {n:'Chapter 6',t:'Random variables: expected value and the binomial',ids:['insurance','rsvp','povertypremium'],note:'Inferential Statistics (spring).'},
    {n:'Chapter 7',t:'Sampling distributions',ids:['slump','wordgap','valueadded','carquote'],note:'Inferential Statistics (spring).'},
-   {n:'Chapter 8',t:'Estimating with confidence: margins of error and confidence intervals',ids:['pollmargin'],note:'Inferential Statistics (spring).'},
+   {n:'Chapter 8',t:'Estimating with confidence: margins of error and confidence intervals',ids:['pollmargin','screentime'],note:'Inferential Statistics (spring).'},
    {n:'Chapter 9',t:'Testing a claim: significance tests',ids:['fryshort','slump'],note:'Inferential Statistics (spring).'},
    {n:'Chapter 10',t:'Comparing two groups',ids:['abtest','studymethod'],note:'Inferential Statistics (spring).'},
    {n:'Chapter 11',t:'Chi-square tests and inference for slope',ids:['lootdrop','twoway','slopetest'],note:'Inferential Statistics (spring).'}
@@ -80,7 +80,7 @@ BioLab.COURSES = [
    {n:'Unit 4',t:'Probability, random variables and probability distributions',ids:['lunchcount','rapidtest','insurance','rsvp','opportunity','beatbot','makethepros','fairscore','lifesim']},
    {n:'Unit 5',t:'Sampling distributions',ids:['slump','wordgap','valueadded']},
    {n:'Unit 6',t:'Inference for categorical data: proportions',ids:['pollmargin','abtest']},
-   {n:'Unit 7',t:'Inference for quantitative data: means',ids:['fryshort','studymethod']},
+   {n:'Unit 7',t:'Inference for quantitative data: means',ids:['screentime','fryshort','studymethod']},
    {n:'Unit 8',t:'Inference for categorical data: chi-square',ids:['lootdrop','twoway']},
    {n:'Unit 9',t:'Inference for quantitative data: slopes',ids:['slopetest','lawnjob'],note:'For the trend-line tool, use the Deep dive level.'}
   ]},
@@ -129,7 +129,7 @@ BioLab.COURSES = [
  4:['datasize','skidmarks','creditcard','startearly','mortgageterm','caffeine','decibels','passwords','logscale','billions'],5:['splitcost','sharedwork'],6:['checkout','pondday','photofilter','cipher','rotations'],
  7:['logic'],8:['screens','parking','truss','shadow','ramp','clinometer','triangulate'],12:['tiling','crowdsize','packaging','sizeup','sprites','cropped'],10:['gps','tires','shotangle'],
  9:['unitcircle','daylight','noisecancel','micpattern'],11:['fontcurves','matrices','windvectors','orbits'],
- 13:['busroute','babysit','testchoice','hoodies','lawnjob'],14:['survey','warmup','vapegraph','targetdrop','lunchcount','rapidtest','insurance','rsvp'],15:['slump','pollmargin','abtest','fryshort','studymethod','lootdrop','twoway','slopetest'],
+ 13:['busroute','babysit','testchoice','hoodies','lawnjob'],14:['survey','warmup','vapegraph','targetdrop','lunchcount','rapidtest','insurance','rsvp'],15:['slump','pollmargin','screentime','abtest','fryshort','studymethod','lootdrop','twoway','slopetest'],
  16:['runpace','battery','camerapan','shortcut','viewcurve'],17:['speedlog','concession','cooling','bottle'],18:['leadpass','sprinkler','caffeinedaily','sincode'],22:['gradient','crowddensity'],
  19:['stickernet','aidoptimizer','rankcolleges','carquote','valueadded','hotspot','beatbot','schedule','fairscore','onepercent'],
  20:['kidneyswap','schoolmatch','livessaved','costofliving','livingwage','povertypremium','minutesofwork'],

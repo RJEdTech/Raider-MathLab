@@ -607,5 +607,11 @@ crowddensity:[
  {k:'avg',s:'If a crowd has 0.5 people per square meter at one corner and 4.5 at the opposite corner, it averages 2.5.',fact:false,why:'It depends on the density everywhere in between. In this model the average is 1.5.'},
  {k:'count',s:'A double integral of a density over a region gives a total count.',fact:true,why:'It adds density × area over the whole region.'},
  {k:'safe',s:'A venue that is half empty overall cannot have a dangerous crush anywhere in it.',fact:false,why:'Danger depends on the density at each spot, not the average.'}
+],
+screentime:[
+ {k:'ind',s:'A 95% confidence interval of 4.6 to 6.2 hours means 95% of students use their phones between 4.6 and 6.2 hours a day.',fact:false,why:'The interval is about the school average. Individual students vary far more than that.'},
+ {k:'double',s:'Doubling the sample size cuts the margin of error in half.',fact:false,why:'The margin shrinks with the square root of n. Halving it takes four times the sample.'},
+ {k:'conf',s:'With the same data, a 99% interval is wider than a 95% interval.',fact:true,why:'More confidence means reaching further on each side.'},
+ {k:'friends',s:'A big enough sample of your friends gives a good estimate for the whole school.',fact:false,why:'Sample size does not fix a sample that is not random.'}
 ]
 });

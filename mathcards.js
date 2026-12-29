@@ -663,5 +663,10 @@ crowddensity:{f:'`N` = ∬ `ρ`(`x`, `y`) `dA` = `L``W`(`b` + `g` ÷ 4)',
  v:[['`ρ`(`x`, `y`)','people per square meter at the point (`x`, `y`)'],['`L`, `W`','the field’s length and width'],['`b`','density at the back corner'],['`g`','extra density at the front corner'],['`N`','the number of people']],
  why:'Density changes in two directions at once, so area times one number cannot count the crowd. Averaging only the two corner densities overcounts, because the packed part is in one corner.',
  beh:'The count grows in step with `b` and with `g`, but each unit of `g` adds only a quarter as much as a unit of `b`.',
- solve:['average density = `N` ÷ (`L``W`) = `b` + `g` ÷ 4','`n` × `n` low-corner sum: `L``W`(`b` + `g`((`n` − 1) ÷ 2`n`)^{2})']}
+ solve:['average density = `N` ÷ (`L``W`) = `b` + `g` ÷ 4','`n` × `n` low-corner sum: `L``W`(`b` + `g`((`n` − 1) ÷ 2`n`)^{2})']},
+screentime:{f:'`x̄` ± `t*` × `s` ÷ √`n`',
+ v:[['`x̄`','the sample average'],['`s`','the sample standard deviation'],['`n`','the number of people in the sample'],['`t*`','how many standard errors to go each way (from a t table, with `n` − 1 degrees of freedom)'],['`s` ÷ √`n`','the standard error of the mean']],
+ why:'A sample average misses the true average by a typical amount of `s` ÷ √`n`. Going `t*` of those each way catches the true average in 95 of 100 samples.',
+ beh:'More spread means a wider interval. Four times the sample cuts the interval in half.',
+ solve:['sample size for a margin `E`: `n` ≈ (`z*` × `s` ÷ `E`)²']}
 });

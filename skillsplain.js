@@ -527,5 +527,8 @@ BioLab.addSkills({
   ap:'See why straight uphill always crosses the contour lines at a right angle.'},
  crowddensity:{bio:'Count a crowd that is packed in one place and thin in another by adding up density over the whole field.',
   honors:'Estimate the count with a grid of boxes, and watch the estimate close in as the boxes shrink.',
-  ap:'Compute the exact count by integrating in one direction and then the other.'}
+  ap:'Compute the exact count by integrating in one direction and then the other.'},
+screentime:{bio:'Turn a sample average into a range that probably holds the true average.',
+  honors:'Use that range to decide whether a claim about an average holds up.',
+  ap:'See what more confidence and a tighter range cost in sample size.'}
 });
